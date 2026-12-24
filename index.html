@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nexora Workspace</title>
+<meta name="claude:search" content="A workspace for a web agency: lead queue, sales pipeline, proposal builder, client project tracker and a sign-in and activity log. Dark green, gold and cream glassmorphism design with smooth animations. A lightweight agency CRM.">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>window.react=window.React</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide-react@0.383.0/dist/umd/lucide-react.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<style type="text/tailwindcss">
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:#F9F6F0;color:#1A1A1A;font-family:Inter,system-ui,sans-serif}
+h1,h2,h3,.serif{font-family:'Playfair Display',Georgia,serif}
+.card{@apply bg-white border border-[#E6DFD3] rounded-lg p-5}
+.btn{@apply inline-flex items-center gap-1.5 bg-[#004225] text-white text-sm px-3 py-2 rounded hover:bg-[#00301b] transition}
+.alt{@apply inline-flex items-center gap-1.5 border border-[#C5A059] text-[#004225] text-sm px-3 py-2 rounded bg-white hover:bg-[#f4ecdb] transition}
+.in{@apply border border-[#E6DFD3] rounded px-3 py-2 text-sm bg-white w-full focus:outline-none focus:ring-2 focus:ring-[#C5A059]}
+.mut{@apply text-[#5C6460] text-sm}
+body{background:radial-gradient(40rem 30rem at 90% 0%,#c5a05955,transparent 70%),radial-gradient(45rem 35rem at 20% 100%,#00422540,transparent 70%),#F9F6F0;background-attachment:fixed;min-height:100vh}
+.card,.glass{background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 30px -18px #00422566;border-radius:14px}
+.card{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .25s,box-shadow .25s,border-color .25s;background-image:radial-gradient(18rem circle at var(--mx,-30rem) var(--my,-30rem),#c5a05926,transparent 60%)}
+.card:hover{transform:translateY(-3px);box-shadow:0 18px 36px -18px #00422580;border-color:#C5A059}
+.card:nth-child(2){animation-delay:.07s}.card:nth-child(3){animation-delay:.14s}.card:nth-child(4){animation-delay:.21s}
+.page{animation:fade .45s ease}
+.side{background:linear-gradient(165deg,#004225f2,#00311cf2 60%,#1d4a2aee);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.side nav button{transition:all .25s}.side nav button:hover{padding-left:1.1rem}
+.btn,.alt{position:relative;overflow:hidden;border-radius:8px;transition:transform .15s,box-shadow .25s,background-color .25s}
+.btn:hover,.alt:hover{transform:translateY(-2px);box-shadow:0 8px 18px -8px #00422599}.btn:active,.alt:active{transform:scale(.96)}
+.btn::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(90deg,transparent,#ffffff55,transparent);transform:skewX(-20deg);transition:left .6s}.btn:hover::after{left:130%}
+.in{background:rgba(255,255,255,.7);border-radius:8px;transition:box-shadow .2s}
+tbody tr{transition:background-color .2s}tbody tr:hover{background:#c5a0591f}
+.veil{margin:0!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .25s}
+.sheet{background:rgba(255,253,249,.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.drawer{animation:slide .4s cubic-bezier(.2,.8,.2,1)}.pop,.toast{animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
+.login{background:radial-gradient(30rem at 20% 20%,#c5a05988,transparent 65%),radial-gradient(35rem at 85% 80%,#1f7a4f,transparent 65%),#004225;background-size:140% 140%;animation:drift 12s ease-in-out infinite alternate}
+.login .card{background-color:rgba(255,255,255,.82)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}@keyframes fade{from{opacity:0}}@keyframes slide{from{transform:translateX(100%)}}@keyframes pop{from{opacity:0;transform:scale(.9)}}@keyframes drift{to{background-position:100% 100%}}
+@media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+@media print{*{animation:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body *{visibility:hidden}#proposal,#proposal *{visibility:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}#proposal{position:absolute;left:0;top:0;width:100%}}
+</style></head><body><div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect}=React, KEY='nexora-v1';
+const Ic=({n,s=16})=>{const C=window.LucideReact&&window.LucideReact[n];return C?<C size={s}/>:null};
+const STAGES=['New Lead','Contacted','Demo Sent','Negotiating','Won / Lost'], STATUS=['New Lead','Contacted','Demo Sent','Negotiating','Won','Lost'];
+const STEPS=['Discovery','Wireframe','Development','Review','Live'], ASSETS=['Logo','Photos','Service List','Opening Hours'];
+const PK={clinic:{name:'Clinic Starter',USD:800,INR:25000,items:['Services and doctor profiles','Appointment enquiry form','Map, hours and click-to-call']},gym:{name:'Gym Booking Site',USD:1200,INR:40000,items:['Class timetable and trial booking','Membership plans','Gallery, map and WhatsApp link']},custom:{name:'Custom',USD:0,INR:0,items:['Scope agreed with you']}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const money=(v,c)=>(c==='INR'?'₹':'$')+Number(v||0).toLocaleString(c==='INR'?'en-IN':'en-US');
+const when=t=>t?new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'';
+const pitchFor=(n,c,a)=>`Hi ${n}, people in ${a} searching for a ${c==='Gym'?'gym':'clinic'} can’t find a website for you yet. Nexora can build one with ${c==='Gym'?'trial-class booking':'appointment requests'} in about two weeks, so may I send you a free demo?`;
+const mk=(name,cat,loc,area,phone,score,stage,pipe)=>({id:uid(),name,cat,loc,area,phone,score,stage,pipe,contacted:stage!=='New Lead',value:PK[cat==='Gym'?'gym':'clinic'][loc==='USA'?'USD':'INR'],cur:loc==='USA'?'USD':'INR',pitch:pitchFor(name,cat,area)});
+firebase.initializeApp({apiKey:"AIzaSyC1tC2PGkvHcnMVGdUNtke19OKSo_w57ME",authDomain:"nexora-workspace-32c8f.firebaseapp.com",projectId:"nexora-workspace-32c8f",storageBucket:"nexora-workspace-32c8f.firebasestorage.app",messagingSenderId:"483339359212",appId:"1:483339359212:web:fcf69abfd5299d848226c9"});
+const auth=firebase.auth(),db=firebase.firestore(),now=()=>firebase.firestore.FieldValue.serverTimestamp();
+const ROLES={DK1UH45kOshYYGUYQX6tu6YsNw83:'Owner',MDarIaa2YehiN5NYfvwXlt6r4Ki2:'Employee'};
+const COLS=['leads','projects','proposals'];
+const empty=()=>{let draft={lead:'',pkg:'clinic',cur:'INR',price:25000,url:'',weeks:2,notes:'50% advance, balance on launch.'};try{draft=JSON.parse(localStorage.getItem('nexora-draft'))||draft}catch(e){}return{leads:[],projects:[],proposals:[],sessions:[],log:[],draft,me:null}};
+const row=x=>{const o={...x.data({serverTimestamps:'estimate'}),id:x.id};['t','in','out','seen'].forEach(k=>{if(o[k]&&o[k].toMillis)o[k]=o[k].toMillis()});return o};
+const Badge=({children})=><span className="inline-block border border-[#C5A059] text-[#7a5d22] bg-[#fbf5e8] rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap">{children}</span>;
+const Modal=({children,close,side})=><div className={"veil fixed inset-0 z-30 bg-black/30 flex "+(side?'justify-end':'items-center justify-center p-4')} onClick={close}><div onClick={e=>e.stopPropagation()} className={"sheet overflow-y-auto p-6 space-y-3 "+(side?'drawer w-full max-w-md h-full':'pop w-full max-w-md rounded-2xl max-h-full')}><button aria-label="Close" className="float-right" onClick={close}><Ic n="X"/></button>{children}</div></div>;
+const copy=async(t,done)=>{try{await navigator.clipboard.writeText(t);done('Copied')}catch(e){done('Copy was blocked. Select the text and copy it.')}};
+
+function App(){
+const [d,setD]=useState(empty),[view,setView]=useState('Overview'),[toast,setToast]=useState(''),[bad,setBad]=useState(''),[ready,setReady]=useState(false);
+const ref=React.useRef(d);
+const put=n=>{ref.current=n;setD(n)};
+const fail=e=>setBad('Firebase didn’t accept that ('+e.code+'). Check your connection and that the rules are published.');
+const addLog=(me,msg)=>db.collection('log').add({uid:me.uid,u:me.u,msg,t:now()}).catch(fail);
+useEffect(()=>auth.onAuthStateChanged(user=>{setReady(true);if(!user)return put(empty());const u=ROLES[user.uid];if(!u)return auth.signOut();
+let sid=localStorage.getItem('nexora-sid-'+user.uid);const me={u,uid:user.uid};
+if(!sid){const r=db.collection('sessions').doc();sid=r.id;localStorage.setItem('nexora-sid-'+user.uid,sid);r.set({uid:user.uid,u,in:now(),seen:now(),out:null}).catch(fail);addLog(me,'Logged in')}
+put({...ref.current,me:{...me,sid}});setView('Overview')}),[]);
+const me=d.me;
+useEffect(()=>{if(!me)return;const sub=(q,k)=>q.onSnapshot(r=>put({...ref.current,[k]:r.docs.map(row).sort((a,b)=>k==='log'?b.t-a.t:k==='sessions'?b.in-a.in:b.id.localeCompare(a.id))}),fail);
+const off=COLS.map(k=>sub(db.collection(k),k));const log=db.collection('log');
+off.push(sub(me.u==='Owner'?log.orderBy('t','desc').limit(500):log.where('uid','==',me.uid),'log'));
+if(me.u==='Owner')off.push(sub(db.collection('sessions').orderBy('in','desc').limit(200),'sessions'));
+const beat=()=>db.collection('sessions').doc(me.sid).update({seen:now()}).catch(fail);const t=setInterval(beat,60000);beat();
+return()=>{off.forEach(f=>f());clearInterval(t)}},[me&&me.sid]);
+useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2500);return()=>clearTimeout(t)},[toast]);
+const up=(fn,msg)=>{const s=ref.current,n=fn(s);put(n);
+COLS.forEach(k=>{if(s[k]===n[k])return;const old=Object.fromEntries(s[k].map(x=>[x.id,x]));
+n[k].forEach(x=>{const o=old[x.id];delete old[x.id];const r=db.collection(k).doc(x.id);if(!o)return r.set(x).catch(fail);
+const ch=Object.fromEntries(Object.entries(x).filter(([f,v])=>JSON.stringify(v)!==JSON.stringify(o[f])));if(Object.keys(ch).length)r.update(ch).catch(fail)});
+Object.keys(old).forEach(id=>db.collection(k).doc(id).delete().catch(fail))});
+if(s.draft!==n.draft)localStorage.setItem('nexora-draft',JSON.stringify(n.draft));
+if(msg&&n.me)addLog(n.me,msg)};
+const go=v=>{setView(v);up(s=>s,'Opened '+v)};
+if(!ready)return <p className="p-8">Loading…</p>;
+if(!d.me)return <Login/>;
+const admin=d.me.u==='Owner';
+const logout=async()=>{const m=d.me;await Promise.race([Promise.all([db.collection('sessions').doc(m.sid).update({out:now(),seen:now()}).catch(fail),addLog(m,'Logged out')]),new Promise(r=>setTimeout(r,3000))]);localStorage.removeItem('nexora-sid-'+m.uid);auth.signOut()};
+const nav=[['Overview','LayoutDashboard'],['Lead Queue','Users'],['Pipeline','Columns3'],['Proposals & Demos','FileText'],['Client Projects','FolderCheck'],...(admin?[['Security','ShieldCheck']]:[])];
+const p={d,up,admin,say:setToast,go};
+const V={'Overview':Overview,'Lead Queue':Leads,'Pipeline':Pipeline,'Proposals & Demos':Proposals,'Client Projects':Projects,'Security':Security}[view];
+return <div className="md:pl-60">
+<aside className="md:fixed md:inset-y-0 md:left-0 md:w-60 side text-white p-4 md:p-6 flex flex-col gap-3 md:gap-8" style={{paddingTop:'calc(1rem + env(safe-area-inset-top,0px))'}}>
+<div><div className="serif text-3xl">Nexora</div><div className="text-[10px] tracking-[.2em] text-[#C5A059] mt-1">YOUR VISION • OUR CODE</div></div>
+<nav className="flex md:flex-col gap-1 overflow-x-auto">{nav.map(([n,i])=><button key={n} onClick={()=>go(n)} className={"flex items-center gap-3 px-3 py-2 text-sm whitespace-nowrap border-b-2 md:border-b-0 md:border-l-2 hover:bg-white/10 "+(view===n?'border-[#C5A059] bg-white/10':'border-transparent text-white/75')}><Ic n={i}/>{n}</button>)}</nav>
+<div className="md:mt-auto text-sm flex md:block justify-between">Signed in as {d.me.u}<button onClick={logout} className="flex items-center gap-2 md:mt-2 text-[#C5A059]"><Ic n="LogOut"/>Log out</button></div></aside>
+<main className="p-4 md:p-10 max-w-7xl space-y-6"><h1 className="text-3xl text-[#004225]">{view}</h1>{bad&&<p className="text-red-700 text-sm">{bad}</p>}<div key={view} className="page space-y-6"><V {...p}/></div></main>
+{toast&&<div role="status" className="toast fixed bottom-4 right-4 z-40 bg-[#1A1A1A]/90 rounded-xl text-white text-sm px-4 py-3 rounded">{toast}</div>}</div>}
+
+function Login(){const [email,setE]=useState(''),[pw,setP]=useState(''),[err,setErr]=useState('');
+const sub=()=>auth.signInWithEmailAndPassword(email.trim(),pw).catch(()=>setErr('Couldn’t log in. Check the email, password and connection.'));
+return <div className="login min-h-screen flex items-center justify-center p-4"><div className="card w-full max-w-sm space-y-4"><h1 className="text-4xl text-[#004225]">Nexora</h1><p className="mut">YOUR VISION • OUR CODE</p>
+<input className="in" type="email" placeholder="Email" aria-label="Email" value={email} onChange={e=>setE(e.target.value)}/>
+<input className="in" type="password" placeholder="Password" aria-label="Password" value={pw} onChange={e=>setP(e.target.value)} onKeyDown={e=>e.key==='Enter'&&sub()}/>
+{err&&<p className="text-sm text-red-700">{err}</p>}<button className="btn w-full justify-center" onClick={sub}>Log in</button></div></div>}
+
+function Count({n}){const [v,setV]=useState(0);useEffect(()=>{let f,t0;const step=t=>{t0=t0||t;const k=Math.min(1,(t-t0)/700);setV(Math.round(n*k));if(k<1)f=requestAnimationFrame(step)};f=requestAnimationFrame(step);return()=>cancelAnimationFrame(f)},[n]);return v}
+
+function Overview({d,up,admin,go}){
+const due=d.leads.filter(l=>l.follow&&l.follow<=today()&&l.stage!=='Lost').sort((a,b)=>a.follow.localeCompare(b.follow));
+const both=f=>['INR','USD'].map(c=>money(d.leads.filter(l=>l.cur===c).reduce((a,l)=>a+f(l),0),c)).join(' + ');
+const month=l=>(l.payments||[]).filter(x=>new Date(x.t).toLocaleDateString('en-CA').slice(0,7)===today().slice(0,7)).reduce((a,x)=>a+x.a,0);
+const k=[['Total Leads',d.leads.length],['Avg. AI Score',(d.leads.reduce((a,l)=>a+l.score,0)/(d.leads.length||1)).toFixed(1)],['Active Proposals',d.proposals.length],['Collected this month',admin?both(month):'Owner only'],['Balance due',admin?both(l=>l.stage==='Won'?Math.max(0,l.value-paid(l)):0):'Owner only']];
+return <><div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{k.map(([a,b])=><div key={a} className="card border-t-2 border-t-[#C5A059]"><div className="mut">{a}</div><div className="serif text-2xl mt-2">{typeof b==='number'?<Count n={b}/>:b}</div></div>)}</div>
+<p className="mut">Collected counts payments recorded this month. Balance due covers Won deals.</p>
+<div className="card"><h2 className="text-xl mb-2">Due today</h2>{!due.length&&<p className="mut">No follow-ups due. Set a date on a lead to see it here.</p>}{due.map(l=><div key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-[#E6DFD3] text-sm"><span><b>{l.name}</b> <span className={l.follow<today()?'text-red-700':'mut'}>{l.follow<today()?'Overdue since '+l.follow:'Today'}</span></span><span className="flex gap-2"><WA l={l} up={up} text={`Hi ${l.name}, just following up on my message about your website. Would you like to see a free demo?`}/><button className="btn" onClick={()=>setLead(up,l.id,{follow:''},'Completed follow-up for '+l.name)}>Done</button></span></div>)}</div>
+<div className="grid lg:grid-cols-2 gap-4"><div className="card"><h2 className="text-xl mb-3">Pipeline</h2>{STAGES.map((s,i)=><button key={s} onClick={()=>go('Pipeline')} className="flex justify-between w-full py-2 border-b border-[#E6DFD3] text-sm hover:text-[#004225]"><span>{s}</span><b>{d.leads.filter(l=>l.pipe&&(i<4?l.stage===s:['Won','Lost'].includes(l.stage))).length}</b></button>)}</div>
+<div className="card"><h2 className="text-xl mb-3">Recent activity</h2>{d.log.filter(x=>admin||x.u==='Employee').slice(0,7).map(x=><div key={x.id} className="text-sm py-1.5"><b>{x.u}</b> {x.msg}<div className="text-xs text-[#5C6460]">{when(x.t)}</div></div>)}</div></div></>}
+
+const setLead=(up,id,patch,msg)=>up(s=>({...s,leads:s.leads.map(l=>l.id===id?{...l,...patch}:l)}),msg);
+const stagePatch=v=>v==='New Lead'?{stage:v}:{stage:v,contacted:true};
+
+const today=()=>new Date().toLocaleDateString('en-CA');
+const paid=l=>(l.payments||[]).reduce((a,x)=>a+x.a,0);
+const wa=(l,text)=>{let n=l.phone.replace(/\D/g,'');if(n.length===10)n=(l.loc==='USA'?'1':'91')+n;return `https://wa.me/${n}?text=${encodeURIComponent(text)}`};
+const WA=({l,text,up})=><a className="alt" target="_blank" rel="noreferrer" href={wa(l,text)} onClick={()=>up(s=>s,'Opened WhatsApp for '+l.name)}><Ic n="MessageCircle"/>WhatsApp</a>;
+function Extras({l,up,admin,say}){const [amt,setA]=useState('');const due=l.value-paid(l);
+const record=()=>{const a=Number(amt);if(!(a>0)||a>due)return say('Enter an amount up to the balance due');setLead(up,l.id,{payments:[...(l.payments||[]),{a,t:Date.now()}]},`Recorded ${money(a,l.cur)} from ${l.name}`);setA('')};
+return <div className="space-y-2 text-sm"><label className="block">Follow-up date<input type="date" className="in" value={l.follow||''} onChange={e=>setLead(up,l.id,{follow:e.target.value},`Set follow-up for ${l.name}: ${e.target.value||'none'}`)}/></label>
+<div>Received {money(paid(l),l.cur)}, balance due <b>{money(Math.max(0,due),l.cur)}</b></div>
+{(l.payments||[]).map((x,i)=><div key={i} className="flex justify-between text-xs"><span>{i===0?'Advance':'Payment'} {money(x.a,l.cur)}, {when(x.t)}</span>{admin&&<button className="text-red-700" onClick={()=>setLead(up,l.id,{payments:l.payments.filter((_,j)=>j!==i)},'Removed a payment from '+l.name)}>Remove</button>}</div>)}
+{admin&&due>0&&<div className="flex gap-2"><input type="number" min="1" aria-label="Amount received" placeholder="Amount received" className="in min-w-0" value={amt} onChange={e=>setA(e.target.value)}/><button className="btn" onClick={record}>Record</button></div>}</div>}
+
+function Leads({d,up,admin,say}){
+const [cat,setC]=useState('All'),[loc,setL]=useState('All'),[q,setQ]=useState(''),[sel,setSel]=useState(null),[add,setAdd]=useState(null),[pitch,setP]=useState('');
+const dup=l=>d.leads.some(o=>o.id!==l.id&&o.phone.replace(/\D/g,'')===l.phone.replace(/\D/g,''));
+const list=d.leads.filter(l=>(cat==='All'||l.cat===cat)&&(loc==='All'||l.loc===loc)&&(l.name+l.phone+l.area).toLowerCase().includes(q.toLowerCase()));
+const cur=d.leads.find(l=>l.id===sel);
+const open=l=>{setSel(l.id);setP(l.pitch)};
+const savePitch=()=>{if(cur&&pitch!==cur.pitch)setLead(up,cur.id,{pitch},'Edited pitch for '+cur.name)};
+const close=()=>{savePitch();setSel(null)};
+const insert=(l,msg)=>up(s=>({...s,leads:[l,...s.leads]}),msg);
+const hook=()=>{const n=d.leads.length+1,gym=n%2,usa=n%3===0;const l=mk((gym?'Summit Fitness ':'CityCare Clinic ')+n,gym?'Gym':'Clinic',usa?'USA':'Mumbai',usa?'Phoenix, AZ':'Malad',usa?`(602) 555-01${String(n).padStart(2,'0')}`:`+91 90000 ${String(200+n).padStart(5,'0')}`,6+n%5,'New Lead',false);insert(l,'Simulated webhook added '+l.name);say('Sample lead added')};
+const save=()=>{const {name,phone,area,cat,loc,score}=add;if(!name.trim()||!phone.replace(/\D/g,''))return say('Enter a business name and phone number');if(d.leads.some(l=>l.phone.replace(/\D/g,'')===phone.replace(/\D/g,'')))return say('That phone number is already in the queue');insert(mk(name.trim(),cat,loc,area||loc,phone,Math.min(10,Math.max(1,+score||5)),'New Lead',false),'Added lead '+name);setAdd(null)};
+return <><div className="flex flex-wrap gap-2"><button className="btn" onClick={()=>setAdd({name:'',phone:'',area:'',cat:'Clinic',loc:'Mumbai',score:7})}><Ic n="Plus"/>Add Lead</button><button className="alt" onClick={hook}><Ic n="Zap"/>Simulate Make.com Webhook</button></div>
+<div className="grid sm:grid-cols-3 gap-2"><input className="in" placeholder="Search name, area or phone" value={q} onChange={e=>setQ(e.target.value)}/><select aria-label="Category" className="in" value={cat} onChange={e=>setC(e.target.value)}>{['All','Clinic','Gym'].map(x=><option key={x}>{x}</option>)}</select><select aria-label="Location" className="in" value={loc} onChange={e=>setL(e.target.value)}>{['All','Mumbai','USA'].map(x=><option key={x}>{x}</option>)}</select></div>
+<div className="card !p-0 overflow-x-auto"><table className="w-full text-sm text-left"><thead className="text-[#004225]"><tr>{['Business','Category','Location','Phone','AI Score','Status'].map(h=><th key={h} className="p-3">{h}</th>)}</tr></thead><tbody>
+{list.map(l=><tr key={l.id} tabIndex="0" onKeyDown={e=>e.key==='Enter'&&open(l)} onClick={()=>open(l)} className="border-t border-[#E6DFD3] cursor-pointer hover:bg-[#F9F6F0]"><td className="p-3 font-medium">{l.name}<div className="space-x-1">{l.contacted&&<Badge>Already contacted</Badge>}{dup(l)&&<span className="text-xs text-red-700">Duplicate phone</span>}</div></td><td className="p-3">{l.cat}</td><td className="p-3">{l.area}</td><td className="p-3 whitespace-nowrap">{l.phone}</td><td className="p-3"><Badge>{l.score}/10</Badge></td><td className="p-3">{l.stage}</td></tr>)}</tbody></table>{!list.length&&<p className="p-5 mut">No leads match. Clear the search or filters.</p>}</div>
+{cur&&<Modal side close={close}><h2 className="text-2xl">{cur.name}</h2><p className="mut">{cur.cat}, {cur.area}<br/>{cur.phone}<br/>No website yet</p><Badge>AI score {cur.score}/10</Badge>
+{(cur.contacted||dup(cur))&&<p className="text-sm text-red-700">Check before pitching: {cur.contacted?'already contacted.':'another listing has this phone number.'}</p>}
+<label className="block text-sm font-medium">Gemini outreach pitch<textarea className="in mt-1" rows="6" value={pitch} onChange={e=>setP(e.target.value)} onBlur={savePitch}/></label>
+<Extras key={cur.id} l={cur} up={up} admin={admin} say={say}/>
+<div className="flex flex-wrap gap-2"><WA l={cur} up={up} text={pitch}/><button className="alt" onClick={()=>copy(pitch,say)}><Ic n="Copy"/>Copy Pitch</button><button className="alt" disabled={cur.contacted} onClick={()=>setLead(up,cur.id,{contacted:true,stage:'Contacted'},'Marked '+cur.name+' contacted')}>{cur.contacted?'Contacted':'Mark as Contacted'}</button><button className="btn" onClick={()=>{setLead(up,cur.id,{pipe:true},'Sent '+cur.name+' to pipeline');say('In pipeline')}}>Send to Pipeline</button>
+{admin&&<button className="text-sm text-red-700" onClick={()=>{up(s=>({...s,leads:s.leads.filter(l=>l.id!==cur.id)}),'Deleted lead '+cur.name);setSel(null)}}>Delete lead</button>}</div></Modal>}
+{add&&<Modal close={()=>setAdd(null)}><h2 className="text-2xl">Add Lead</h2>{[['name','Business name'],['phone','Phone'],['area','Neighbourhood or city'],['score','AI score (1–10)']].map(([k,t])=><label key={k} className="block text-sm">{t}<input className="in" value={add[k]} onChange={e=>setAdd({...add,[k]:e.target.value})}/></label>)}{[['cat',['Clinic','Gym']],['loc',['Mumbai','USA']]].map(([k,o])=><select aria-label={k} key={k} className="in" value={add[k]} onChange={e=>setAdd({...add,[k]:e.target.value})}>{o.map(x=><option key={x}>{x}</option>)}</select>)}<button className="btn" onClick={save}>Save lead</button></Modal>}</>}
+
+function Pipeline({d,up,admin,say}){
+const move=(id,v)=>{const l=d.leads.find(x=>x.id===id);if(l&&l.stage!==v)setLead(up,id,stagePatch(v),`Moved ${l.name} to ${v}`)};
+return <div className="flex gap-3 overflow-x-auto pb-3">{STAGES.map((s,i)=><div key={s} onDragOver={e=>e.preventDefault()} onDrop={e=>move(e.dataTransfer.getData('text'),i<4?s:'Won')} className="w-56 shrink-0 glass p-2 space-y-2 min-h-[20rem]"><h2 className="text-base text-[#004225] px-1">{s}</h2>
+{d.leads.filter(l=>l.pipe&&(i<4?l.stage===s:['Won','Lost'].includes(l.stage))).map(l=><div key={l.id} draggable onDragStart={e=>e.dataTransfer.setData('text',l.id)} className="card !p-3 space-y-2 cursor-grab hover:border-[#C5A059]"><div className="text-sm font-medium">{l.name}</div><div className="flex flex-wrap gap-1"><Badge>{l.cat}</Badge><Badge>{l.loc}</Badge></div>
+{admin?<label className="flex items-center text-sm gap-1">{l.cur==='INR'?'₹':'$'}<input aria-label="Deal value" type="number" className="in !py-1" value={l.value} onChange={e=>setLead(up,l.id,{value:+e.target.value})} onBlur={()=>up(x=>x,'Set deal value for '+l.name)}/></label>:<div className="text-sm">{money(l.value,l.cur)}</div>}
+<details><summary className="text-sm cursor-pointer text-[#004225]">Follow-up and payments</summary><Extras l={l} up={up} admin={admin} say={say}/></details>
+<WA l={l} up={up} text={l.pitch}/>
+<select aria-label="Stage" className="in !py-1" value={l.stage} onChange={e=>move(l.id,e.target.value)}>{STATUS.map(x=><option key={x}>{x}</option>)}</select></div>)}</div>)}</div>}
+
+function Proposals({d,up,say}){
+const f=d.draft, lead=d.leads.find(l=>l.id===f.lead)||d.leads[0], pk=PK[f.pkg];
+const set=patch=>up(s=>{const n={...s.draft,...patch};if('pkg' in patch||'cur' in patch)n.price=PK[n.pkg][n.cur];return{...s,draft:n}});
+const F=(t,el)=><label className="block text-sm">{t}{el}</label>;
+const link=`https://nexora.example/p/${lead?lead.id:'new'}`;
+return <div className="grid lg:grid-cols-2 gap-6 items-start"><div className="card space-y-3">
+{F('Lead',<select className="in" value={lead?lead.id:''} onChange={e=>set({lead:e.target.value})}>{d.leads.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select>)}
+{F('Package',<select className="in" value={f.pkg} onChange={e=>set({pkg:e.target.value})}>{Object.entries(PK).map(([k,v])=><option key={k} value={k}>{v.name}{v.USD?` — $${v.USD} / ₹${v.INR.toLocaleString('en-IN')}`:''}</option>)}</select>)}
+<div className="flex gap-2">{['INR','USD'].map(c=><button key={c} className={f.cur===c?'btn':'alt'} onClick={()=>set({cur:c})}>{c}</button>)}</div>
+{[['price','Price','number'],['url','Live demo URL','url'],['weeks','Timeline (weeks)','number']].map(([k,t,ty])=><React.Fragment key={k}>{F(t,<input className="in" type={ty} value={f[k]} onChange={e=>set({[k]:e.target.value})}/>)}</React.Fragment>)}
+{F('Notes',<textarea className="in" rows="3" value={f.notes} onChange={e=>set({notes:e.target.value})}/>)}
+<div className="flex flex-wrap gap-2"><button className="btn" disabled={!lead} onClick={()=>{up(s=>({...s,proposals:[{...f,lead:lead.id,id:uid()},...s.proposals.filter(x=>x.lead!==lead.id)]}),'Saved proposal for '+lead.name);say('Proposal saved')}}>Save proposal</button><button className="alt" onClick={()=>copy(link,say)}><Ic n="Copy"/>Copy Shareable Link</button></div>
+<p className="mut">The link is simulated and won’t open. To export a PDF, use this page’s Export → PDF menu.</p></div>
+<div id="proposal" className="bg-[#F9F6F0] border-2 border-[#C5A059] rounded-lg overflow-hidden"><div className="bg-[#004225] text-white p-6"><div className="serif text-3xl">Nexora</div><div className="text-[10px] tracking-[.2em] text-[#C5A059]">YOUR VISION • OUR CODE</div></div>
+<div className="p-6 space-y-4"><h2 className="text-2xl text-[#004225]">Website proposal for {lead?lead.name:'your business'}</h2><p className="mut">{pk.name}</p><ul className="text-sm list-disc pl-5">{pk.items.map(x=><li key={x}>{x}</li>)}</ul>
+<div className="serif text-4xl border-y border-[#C5A059] py-3">{money(f.price,f.cur)}</div><p className="text-sm">Delivery in {f.weeks} weeks</p>{f.url&&<p className="text-sm break-all">Demo: <a className="underline text-[#004225]" href={/^https?:\/\//.test(f.url)?f.url:'https://'+f.url} target="_blank" rel="noreferrer">{f.url}</a></p>}<p className="text-sm whitespace-pre-wrap">{f.notes}</p></div></div></div>}
+
+function NewProject({up}){const [n,setN]=useState('');return <div className="flex gap-2 max-w-md"><input className="in" placeholder="Client name" value={n} onChange={e=>setN(e.target.value)}/><button className="btn whitespace-nowrap" onClick={()=>{if(!n.trim())return;up(s=>({...s,projects:[{id:uid(),name:n.trim(),step:0,assets:[false,false,false,false],revs:[]},...s.projects]}),'Added project '+n.trim());setN('')}}>Add project</button></div>}
+function Projects({d,up,admin}){const [open,setO]=useState({}),[txt,setT]=useState({});
+const edit=(id,fn,msg)=>up(s=>({...s,projects:s.projects.map(p=>p.id===id?fn(p):p)}),msg);
+const add=p=>{const t=(txt[p.id]||'').trim();if(!t)return;edit(p.id,x=>({...x,revs:[...x.revs,{t,done:false}]}),`Added revision for ${p.name}: ${t}`);setT({...txt,[p.id]:''})};
+return <>{admin&&<NewProject up={up}/>}<div className="grid lg:grid-cols-2 xl:grid-cols-3 gap-4 items-start">{d.projects.map(p=><div key={p.id} className="card space-y-3"><h2 className="text-xl">{p.name}</h2>
+<div className="flex gap-1">{STEPS.map((s,i)=><button key={s} disabled={!admin} title={s} aria-label={s} onClick={()=>edit(p.id,x=>({...x,step:i}),`Set ${p.name} to ${s}`)} className={"h-2 flex-1 rounded transition-all duration-500 hover:scale-y-150 "+(i<=p.step?'bg-[#C5A059]':'bg-[#E6DFD3]')}/>)}</div><p className="text-sm">{STEPS[p.step]} (step {p.step+1} of 5)</p>
+{admin&&p.step<4&&<button className="alt" onClick={()=>edit(p.id,x=>({...x,step:x.step+1}),`Advanced ${p.name} to ${STEPS[p.step+1]}`)}>Advance to {STEPS[p.step+1]}</button>}
+<button className="block text-sm text-[#004225] font-medium" aria-expanded={!!open[p.id]} onClick={()=>setO({...open,[p.id]:!open[p.id]})}>{open[p.id]?'Hide':'Show'} asset checklist ({p.assets.filter(Boolean).length}/4)</button>
+{open[p.id]&&ASSETS.map((a,i)=><label key={a} className="flex gap-2 text-sm"><input type="checkbox" className="accent-[#004225]" checked={p.assets[i]} onChange={()=>edit(p.id,x=>({...x,assets:x.assets.map((v,j)=>j===i?!v:v)}),`${p.assets[i]?'Unticked':'Received'} ${a} for ${p.name}`)}/>{a}</label>)}
+<h3 className="text-base">Revision requests</h3>{p.revs.map((r,i)=><label key={i} className={"flex gap-2 text-sm "+(r.done?'line-through text-[#5C6460]':'')}><input type="checkbox" checked={r.done} onChange={()=>edit(p.id,x=>({...x,revs:x.revs.map((v,j)=>j===i?{...v,done:!v.done}:v)}),`Updated revision “${r.t}” for ${p.name}`)}/>{r.t}</label>)}
+<div className="flex gap-2"><input className="in" placeholder="+ Add Revision" value={txt[p.id]||''} onChange={e=>setT({...txt,[p.id]:e.target.value})} onKeyDown={e=>e.key==='Enter'&&add(p)}/><button className="btn" onClick={()=>add(p)}>Add</button></div></div>)}</div></>}
+
+function Security({d,up,admin,say}){const [who,setW]=useState('All'),[pin,setPin]=useState({Owner:'',Employee:''});
+if(!admin)return null;
+const f=x=>who==='All'||x.u===who;
+const dur=s=>{const m=Math.round(((s.out||s.seen)-s.in)/60000);return m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
+return <><select aria-label="Person" className="in !w-48" value={who} onChange={e=>setW(e.target.value)}>{['All','Owner','Employee'].map(x=><option key={x}>{x}</option>)}</select>
+<div className="card overflow-x-auto"><h2 className="text-xl mb-3">Login times</h2><table className="w-full text-sm text-left"><thead><tr>{['Person','Logged in','Logged out','Duration'].map(h=><th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead><tbody>{d.sessions.filter(f).map(s=><tr key={s.id} className="border-t border-[#E6DFD3]"><td className="py-2 pr-3">{s.u}</td><td className="pr-3">{when(s.in)}</td><td className="pr-3">{s.out?when(s.out):s.id===d.me.sid?'Active now':'Not logged out, last seen '+when(s.seen)}</td><td>{dur(s)}</td></tr>)}</tbody></table></div>
+<div className="card max-h-96 overflow-y-auto"><h2 className="text-xl mb-3">What was done</h2>{d.log.filter(f).map(x=><div key={x.id} className="text-sm py-2 border-t border-[#E6DFD3]"><span className="text-[#5C6460]">{when(x.t)}</span> <b>{x.u}</b>: {x.msg}</div>)}</div>
+</>}
+document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')});
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script></body></html>
