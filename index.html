@@ -144,11 +144,13 @@ const kind=(x,i)=>x.k||(i===0?'Advance':'Part payment');
 function Pay({l,k,title,up,admin,say}){const list=l.payments||[],at=list.findIndex((x,i)=>kind(x,i)===k),cur=list[at];
 const [amt,setA]=useState(cur?cur.a:''),[on,setOn]=useState(cur?new Date(cur.t).toLocaleDateString('en-CA'):today());
 const others=list.map((x,i)=>({...x,k:kind(x,i)})).filter((_,i)=>i!==at);
-const save=()=>{const a=Number(amt),rest=others.reduce((n,x)=>n+x.a,0);if(!(a>0)||!on)return say('Enter the amount and the date');if(rest+a>l.value)return say('Payments can’t be more than the deal amount');
+const rest=others.reduce((n,x)=>n+x.a,0),settled=!cur&&rest>=l.value;
+const save=()=>{const a=Number(amt);if(amt!==''&&a===0){if(cur)setLead(up,l.id,{payments:others},'Removed '+k.toLowerCase()+' from '+l.name);return say('No '+k.toLowerCase()+' recorded')}
+if(!(a>0)||!on)return say('Enter the amount and the date');if(rest+a>l.value)return say('Payments can’t be more than the deal amount');
 setLead(up,l.id,{payments:[...others,{a,k,t:new Date(on+'T12:00').getTime()}].sort((x,y)=>x.t-y.t)},`Saved ${k.toLowerCase()} of ${money(a,l.cur)} from ${l.name}`);say(title+' saved')};
 return <fieldset className="border border-[#C5A059] rounded-lg p-2 space-y-2"><legend className="px-1 font-semibold text-[#004225]">{title}</legend>
-<div>{cur?`${money(cur.a,l.cur)} received on ${day(cur.t)}`:'Not received yet'}</div>
-{admin&&<div className="grid grid-cols-2 gap-2"><label>Amount (₹)<input type="number" min="1" className="in" value={amt} onChange={e=>setA(e.target.value)}/></label><label>Date received<input type="date" className="in" value={on} onChange={e=>setOn(e.target.value)}/></label><button className="btn justify-center" onClick={save}>Save</button>{cur&&<button className="text-red-700" onClick={()=>setLead(up,l.id,{payments:others},'Removed '+k.toLowerCase()+' from '+l.name)}>Remove</button>}</div>}</fieldset>}
+<div>{cur?`${money(cur.a,l.cur)} received on ${day(cur.t)}`:settled?(k==='Advance'?'No advance. Paid in full.':'Nothing left to pay.'):k==='Advance'?'No advance recorded':'Not received yet'}</div>
+{admin&&!settled&&<div className="grid grid-cols-2 gap-2"><label>Amount (₹)<input type="number" min="1" className="in" value={amt} onChange={e=>setA(e.target.value)}/></label><label>Date received<input type="date" className="in" value={on} onChange={e=>setOn(e.target.value)}/></label><button className="btn justify-center" onClick={save}>Save</button>{cur&&<button className="text-red-700" onClick={()=>setLead(up,l.id,{payments:others},'Removed '+k.toLowerCase()+' from '+l.name)}>Remove</button>}</div>}</fieldset>}
 function Extras({l,up,admin,say}){const p={l,up,admin,say},v=JSON.stringify(l.payments||[]);
 return <div className="space-y-2 text-sm"><label className="block">Follow-up date<input type="date" className="in" value={l.follow||''} onChange={e=>setLead(up,l.id,{follow:e.target.value},`Set follow-up for ${l.name}: ${e.target.value||'none'}`)}/></label>
 <Pay key={'a'+v} k="Advance" title="Advance payment" {...p}/><Pay key={'f'+v} k="Final payment" title="Final payment" {...p}/>
@@ -264,7 +266,7 @@ return ask?<div className="flex gap-3 items-center text-sm">Delete for good?<but
 
 function Earnings({d,up,admin,say}){
 const blank={name:'',phone:'',value:'',got:'',advOn:'',fin:'',finOn:'',closed:today(),pk:'custom',label:''};
-const [bill,setBill]=useState(null);
+const [bill,setBill]=useState(null),[shown,setShown]=useState({});
 const [m,setM]=useState(''),[f,setF]=useState(blank);
 if(!admin)return null;
 const list=d.leads.filter(l=>l.stage==='Won'&&(!m||(l.closed||'').startsWith(m)));
@@ -292,11 +294,14 @@ return <><div className="flex flex-wrap gap-2 items-center"><label className="te
 <label className="block text-sm max-w-md">Completed projects<select className="in" value={done.some(p=>p.name===f.name)?f.name:''} onChange={e=>setF({...f,name:e.target.value})}><option value="">{done.length?'Choose a client, or type the name below':'No completed projects waiting to be added'}</option>{done.map(p=><option key={p.id} value={p.name}>{p.name}</option>)}</select></label><div className="grid sm:grid-cols-2 gap-2 max-w-2xl"><label className="text-sm">Package<select className="in" value={f.pk} onChange={e=>{const k=e.target.value;setF({...f,pk:k,value:PK[k].INR||''})}}>{Object.entries(PK).map(([k,x])=><option key={k} value={k}>{x.name}</option>)}</select></label>{f.pk==='custom'&&<label className="text-sm">Custom package name<input className="in" value={f.label} onChange={e=>setF({...f,label:e.target.value})}/></label>}</div>
 <div className="grid sm:grid-cols-4 gap-2">{[['name','Client name','text'],['phone','Phone (optional)','tel'],['value','Deal amount (₹)','number'],['got','Advance (₹)','number'],['advOn','Advance date','date'],['fin','Final payment (₹)','number'],['finOn','Final payment date','date'],['closed','Closed on','date']].map(([k,t,ty])=><label key={k} className="text-sm">{t}<input type={ty} className="in" value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></label>)}</div><button className="btn" onClick={add}>Add deal</button></div>
 {!list.length&&<p className="mut">No closed deals here. Mark a lead Won in Pipeline, or add a past deal.</p>}
-<div className="grid lg:grid-cols-2 gap-4 items-start">{list.map(l=><div key={l.id} className="card space-y-2"><h2 className="text-xl">{l.name}</h2><div className="grid grid-cols-2 gap-2">{field(l,'value','Deal amount (₹)','number')}{field(l,'closed','Closed on','date')}{field(l,'expense','Expenses (₹)','number')}{field(l,'method','Paid by (UPI, cash, bank)','text')}</div>{field(l,'note','Notes','text')}<p className="text-sm">{l.pkg||'No package chosen'}{l.inv?' · Invoice '+l.inv.no:''}</p><Extras l={l} up={up} admin={admin} say={say}/>
+{list.length>0&&<div className="flex flex-wrap items-center gap-2"><h2 className="text-xl mr-auto">Past clients ({list.length})</h2><button className="alt" onClick={()=>setShown(Object.fromEntries(list.map(l=>[l.id,true])))}>View all</button><button className="alt" onClick={()=>setShown({})}>Collapse all</button></div>}
+<div className="space-y-2 max-h-[70vh] overflow-y-auto pr-1">{[...list].sort((a,b)=>(b.closed||'').localeCompare(a.closed||'')).map(l=>{const left=Math.max(0,l.value-paid(l));return <div key={l.id} className="card !p-3 space-y-2">
+<button className="w-full flex flex-wrap items-center justify-between gap-2 text-sm text-left" aria-expanded={!!shown[l.id]} onClick={()=>setShown({...shown,[l.id]:!shown[l.id]})}><b>{l.name}</b><span className="flex flex-wrap items-center gap-3"><span className="mut">{l.closed?day(new Date(l.closed+'T12:00')):'No closing date'}</span><span>{rs(l.value)}</span>{left?<span className="text-red-700">{rs(left)} pending</span>:<Badge>Paid in full</Badge>}<span className="text-[#004225] underline">{shown[l.id]?'Collapse':'View'}</span></span></button>
+{shown[l.id]&&<div className="space-y-2 max-w-2xl"><div className="grid grid-cols-2 gap-2">{field(l,'value','Deal amount (₹)','number')}{field(l,'closed','Closed on','date')}{field(l,'expense','Expenses (₹)','number')}{field(l,'method','Paid by (UPI, cash, bank)','text')}</div>{field(l,'note','Notes','text')}<p className="text-sm">{l.pkg||'No package chosen'}{l.inv?' · Invoice '+l.inv.no:''}</p><Extras l={l} up={up} admin={admin} say={say}/>
 <button className="btn" onClick={()=>setBill(l.id)}><Ic n="FileText"/>Invoice</button>
-<button className="block text-sm text-[#004225]" onClick={()=>setLead(up,l.id,{stage:'Negotiating'},'Reopened deal for '+l.name)}>Not closed yet, move back to Negotiating</button>
+{!l.closed&&left>0&&<button className="block text-sm text-[#004225]" onClick={()=>setLead(up,l.id,{stage:'Negotiating'},'Reopened deal for '+l.name)}>Not closed yet, move back to Negotiating</button>}
 
-<Del label="Delete this entry" onYes={()=>up(s=>({...s,leads:s.leads.filter(x=>x.id!==l.id)}),'Deleted closed deal '+l.name)}/></div>)}</div>{d.leads.filter(l=>l.id===bill).map(l=><Invoice key={l.id} l={l} leads={d.leads} up={up} say={say} close={()=>setBill(null)}/>)}</>}
+<Del label="Delete this entry" onYes={()=>up(s=>({...s,leads:s.leads.filter(x=>x.id!==l.id)}),'Deleted closed deal '+l.name)}/></div>}</div>})}</div>{d.leads.filter(l=>l.id===bill).map(l=><Invoice key={l.id} l={l} leads={d.leads} up={up} say={say} close={()=>setBill(null)}/>)}</>}
 
 function Security({d,up,admin,say}){const [who,setW]=useState('All'),[pin,setPin]=useState({Owner:'',Employee:''});
 if(!admin)return null;
