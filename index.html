@@ -203,7 +203,7 @@ return <>{admin&&<NewProject up={up}/>}<div className="grid lg:grid-cols-2 xl:gr
 {admin&&p.step<4&&<button className="alt" onClick={()=>edit(p.id,x=>({...x,step:x.step+1}),`Advanced ${p.name} to ${STEPS[p.step+1]}`)}>Advance to {STEPS[p.step+1]}</button>}
 <button className="block text-sm text-[#004225] font-medium" aria-expanded={!!open[p.id]} onClick={()=>setO({...open,[p.id]:!open[p.id]})}>{open[p.id]?'Hide':'Show'} asset checklist ({p.assets.filter(Boolean).length}/4)</button>
 {open[p.id]&&ASSETS.map((a,i)=><label key={a} className="flex gap-2 text-sm"><input type="checkbox" className="accent-[#004225]" checked={p.assets[i]} onChange={()=>edit(p.id,x=>({...x,assets:x.assets.map((v,j)=>j===i?!v:v)}),`${p.assets[i]?'Unticked':'Received'} ${a} for ${p.name}`)}/>{a}</label>)}
-<h3 className="text-base">Revision requests</h3>{p.revs.map((r,i)=><label key={i} className={"flex gap-2 text-sm "+(r.done?'line-through text-[#5C6460]':'')}><input type="checkbox" checked={r.done} onChange={()=>edit(p.id,x=>({...x,revs:x.revs.map((v,j)=>j===i?{...v,done:!v.done}:v)}),`Updated revision “${r.t}” for ${p.name}`)}/>{r.t}</label>)}
+{admin&&<Del label="Delete project" onYes={()=>up(s=>({...s,projects:s.projects.filter(x=>x.id!==p.id)}),'Deleted project '+p.name)}/>}<h3 className="text-base">Revision requests</h3>{p.revs.map((r,i)=><label key={i} className={"flex gap-2 text-sm "+(r.done?'line-through text-[#5C6460]':'')}><input type="checkbox" checked={r.done} onChange={()=>edit(p.id,x=>({...x,revs:x.revs.map((v,j)=>j===i?{...v,done:!v.done}:v)}),`Updated revision “${r.t}” for ${p.name}`)}/>{r.t}</label>)}
 <div className="flex gap-2"><input className="in" placeholder="+ Add Revision" value={txt[p.id]||''} onChange={e=>setT({...txt,[p.id]:e.target.value})} onKeyDown={e=>e.key==='Enter'&&add(p)}/><button className="btn" onClick={()=>add(p)}>Add</button></div></div>)}</div></>}
 
 function Reset({say}){const [t,setT]=useState(''),[busy,setB]=useState(false);
@@ -211,6 +211,9 @@ const clear=async()=>{setB(true);try{for(const k of ['log','sessions']){const do
 localStorage.removeItem('nexora-sid-'+auth.currentUser.uid);location.reload()}catch(e){setB(false);say('Clearing didn’t finish. Publish the new rules, then try again.')}};
 return <div className="card space-y-2 max-w-md border-red-300"><h2 className="text-xl text-red-700">Clear login records and activity</h2><p className="mut">Permanently deletes all login times and “What was done” entries for both of you. Leads, projects, proposals and money records stay.</p>
 <input className="in" placeholder="Type CLEAR to confirm" aria-label="Type CLEAR to confirm" value={t} onChange={e=>setT(e.target.value)}/><button className="btn !bg-red-700 disabled:opacity-40" disabled={t!=='CLEAR'||busy} onClick={clear}>{busy?'Clearing…':'Clear entries'}</button></div>}
+function Del({label,onYes}){const [ask,setA]=useState(false);
+return ask?<div className="flex gap-3 items-center text-sm">Delete for good?<button className="text-red-700 font-semibold" onClick={onYes}>Yes, delete</button><button onClick={()=>setA(false)}>Cancel</button></div>:<button className="block text-sm text-red-700" onClick={()=>setA(true)}>{label}</button>}
+
 function Earnings({d,up,admin,say}){
 const blank={name:'',phone:'',value:'',got:'',closed:today()};
 const [m,setM]=useState(''),[f,setF]=useState(blank);
@@ -238,7 +241,9 @@ return <><div className="flex flex-wrap gap-2 items-center"><label className="te
 <div className="card space-y-2"><h2 className="text-xl">Add a past deal</h2>
 <label className="block text-sm max-w-md">Completed projects<select className="in" value={done.some(p=>p.name===f.name)?f.name:''} onChange={e=>setF({...f,name:e.target.value})}><option value="">{done.length?'Choose a client, or type the name below':'No completed projects waiting to be added'}</option>{done.map(p=><option key={p.id} value={p.name}>{p.name}</option>)}</select></label><div className="grid sm:grid-cols-5 gap-2">{[['name','Client name','text'],['phone','Phone (optional)','tel'],['value','Deal amount (₹)','number'],['got','Received (₹)','number'],['closed','Closed on','date']].map(([k,t,ty])=><label key={k} className="text-sm">{t}<input type={ty} className="in" value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></label>)}</div><button className="btn" onClick={add}>Add deal</button></div>
 {!list.length&&<p className="mut">No closed deals here. Mark a lead Won in Pipeline, or add a past deal.</p>}
-<div className="grid lg:grid-cols-2 gap-4 items-start">{list.map(l=><div key={l.id} className="card space-y-2"><h2 className="text-xl">{l.name}</h2><div className="grid grid-cols-2 gap-2">{field(l,'value','Deal amount (₹)','number')}{field(l,'closed','Closed on','date')}{field(l,'expense','Expenses (₹)','number')}{field(l,'method','Paid by (UPI, cash, bank)','text')}</div>{field(l,'note','Notes','text')}<Extras l={l} up={up} admin={admin} say={say}/></div>)}</div></>}
+<div className="grid lg:grid-cols-2 gap-4 items-start">{list.map(l=><div key={l.id} className="card space-y-2"><h2 className="text-xl">{l.name}</h2><div className="grid grid-cols-2 gap-2">{field(l,'value','Deal amount (₹)','number')}{field(l,'closed','Closed on','date')}{field(l,'expense','Expenses (₹)','number')}{field(l,'method','Paid by (UPI, cash, bank)','text')}</div>{field(l,'note','Notes','text')}<Extras l={l} up={up} admin={admin} say={say}/>
+<button className="block text-sm text-[#004225]" onClick={()=>setLead(up,l.id,{stage:'Negotiating'},'Reopened deal for '+l.name)}>Not closed yet, move back to Negotiating</button>
+<Del label="Delete this entry" onYes={()=>up(s=>({...s,leads:s.leads.filter(x=>x.id!==l.id)}),'Deleted closed deal '+l.name)}/></div>)}</div></>}
 
 function Security({d,up,admin,say}){const [who,setW]=useState('All'),[pin,setPin]=useState({Owner:'',Employee:''});
 if(!admin)return null;
