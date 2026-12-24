@@ -101,9 +101,9 @@ if(!ready)return <p className="p-8">Loading…</p>;
 if(!d.me)return <Login/>;
 const admin=d.me.u==='Owner';
 const logout=async()=>{const m=d.me;await Promise.race([Promise.all([db.collection('sessions').doc(m.sid).update({out:now(),seen:now()}).catch(fail),addLog(m,'Logged out')]),new Promise(r=>setTimeout(r,3000))]);localStorage.removeItem('nexora-sid-'+m.uid);auth.signOut()};
-const nav=[['Overview','LayoutDashboard'],['Lead Queue','Users'],['Pipeline','Columns3'],['Proposals & Demos','FileText'],['Client Projects','FolderCheck'],...(admin?[['Security','ShieldCheck']]:[])];
+const nav=[['Overview','LayoutDashboard'],['Lead Queue','Users'],['Pipeline','Columns3'],['Proposals & Demos','FileText'],['Client Projects','FolderCheck'],...(admin?[['Earnings','IndianRupee'],['Security','ShieldCheck']]:[])];
 const p={d,up,admin,say:setToast,go};
-const V={'Overview':Overview,'Lead Queue':Leads,'Pipeline':Pipeline,'Proposals & Demos':Proposals,'Client Projects':Projects,'Security':Security}[view];
+const V={'Overview':Overview,'Lead Queue':Leads,'Pipeline':Pipeline,'Proposals & Demos':Proposals,'Client Projects':Projects,'Earnings':Earnings,'Security':Security}[view];
 return <div className="md:pl-60">
 <aside className="md:fixed md:inset-y-0 md:left-0 md:w-60 side text-white p-4 md:p-6 flex flex-col gap-3 md:gap-8" style={{paddingTop:'calc(1rem + env(safe-area-inset-top,0px))'}}>
 <div><div className="serif text-3xl">Nexora</div><div className="text-[10px] tracking-[.2em] text-[#C5A059] mt-1">YOUR VISION • OUR CODE</div></div>
@@ -207,10 +207,30 @@ return <>{admin&&<NewProject up={up}/>}<div className="grid lg:grid-cols-2 xl:gr
 <div className="flex gap-2"><input className="in" placeholder="+ Add Revision" value={txt[p.id]||''} onChange={e=>setT({...txt,[p.id]:e.target.value})} onKeyDown={e=>e.key==='Enter'&&add(p)}/><button className="btn" onClick={()=>add(p)}>Add</button></div></div>)}</div></>}
 
 function Reset({say}){const [t,setT]=useState(''),[busy,setB]=useState(false);
-const clear=async()=>{setB(true);try{for(const k of [...COLS,'log','sessions']){const docs=(await db.collection(k).get({source:'server'})).docs;for(let i=0;i<docs.length;i+=400){const b=db.batch();docs.slice(i,i+400).forEach(x=>b.delete(x.ref));await b.commit()}}
-localStorage.removeItem('nexora-draft2');localStorage.removeItem('nexora-sid-'+auth.currentUser.uid);location.reload()}catch(e){setB(false);say('Clearing didn’t finish. Publish the new rules, then try again.')}};
-return <div className="card space-y-2 max-w-md border-red-300"><h2 className="text-xl text-red-700">Clear all data</h2><p className="mut">Permanently deletes every lead, payment, proposal, project, activity entry and login record, for both of you. This can’t be undone.</p>
-<input className="in" placeholder="Type CLEAR to confirm" aria-label="Type CLEAR to confirm" value={t} onChange={e=>setT(e.target.value)}/><button className="btn !bg-red-700 disabled:opacity-40" disabled={t!=='CLEAR'||busy} onClick={clear}>{busy?'Clearing…':'Clear all data'}</button></div>}
+const clear=async()=>{setB(true);try{for(const k of ['log','sessions']){const docs=(await db.collection(k).get({source:'server'})).docs;for(let i=0;i<docs.length;i+=400){const b=db.batch();docs.slice(i,i+400).forEach(x=>b.delete(x.ref));await b.commit()}}
+localStorage.removeItem('nexora-sid-'+auth.currentUser.uid);location.reload()}catch(e){setB(false);say('Clearing didn’t finish. Publish the new rules, then try again.')}};
+return <div className="card space-y-2 max-w-md border-red-300"><h2 className="text-xl text-red-700">Clear login records and activity</h2><p className="mut">Permanently deletes all login times and “What was done” entries for both of you. Leads, projects, proposals and money records stay.</p>
+<input className="in" placeholder="Type CLEAR to confirm" aria-label="Type CLEAR to confirm" value={t} onChange={e=>setT(e.target.value)}/><button className="btn !bg-red-700 disabled:opacity-40" disabled={t!=='CLEAR'||busy} onClick={clear}>{busy?'Clearing…':'Clear entries'}</button></div>}
+function Earnings({d,up,admin,say}){
+const blank={name:'',phone:'',value:'',got:'',closed:today()};
+const [m,setM]=useState(''),[f,setF]=useState(blank);
+if(!admin)return null;
+const list=d.leads.filter(l=>l.stage==='Won'&&(!m||(l.closed||'').startsWith(m)));
+const sum=fn=>list.reduce((a,l)=>a+fn(l),0), rs=v=>money(v,'INR');
+const cards=[['Deal value',sum(l=>l.value)],['Received',sum(paid)],['Pending',sum(l=>Math.max(0,l.value-paid(l)))],['Expenses',sum(l=>l.expense||0)],['Profit (received − expenses)',sum(l=>paid(l)-(l.expense||0))]];
+const add=()=>{const v=+f.value,g=+f.got||0;if(!f.name.trim()||!f.phone.trim()||!(v>0)||g<0||g>v||!f.closed)return say('Enter name, phone, date and amount. Received can’t exceed the amount.');
+const l={...mk(f.name.trim(),'Clinic','Mumbai','Mumbai',f.phone,5,'Won',true),value:v,closed:f.closed,payments:g?[{a:g,t:new Date(f.closed+'T12:00').getTime()}]:[]};
+up(s=>({...s,leads:[l,...s.leads]}),'Added closed deal '+l.name);setF(blank)};
+const csv=()=>{const q=x=>{let t=String(x??'');if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+const rows=[['Client','Phone','Closed on','Deal value','Received','Pending','Expenses','Profit','Paid by','Notes'],...list.map(l=>[l.name,l.phone,l.closed,l.value,paid(l),l.value-paid(l),l.expense||0,paid(l)-(l.expense||0),l.method,l.note])];
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='nexora-earnings.csv';a.click()};
+const field=(l,k,label,type)=><label className="block text-sm">{label}<input key={l[k]} type={type} className="in" defaultValue={l[k]??''} onBlur={e=>{const v=type==='number'?Math.max(0,+e.target.value):e.target.value;if(v!==(l[k]??(type==='number'?0:'')))setLead(up,l.id,{[k]:v},`Updated ${label.toLowerCase()} for ${l.name}`)}}/></label>;
+return <><div className="flex flex-wrap gap-2 items-center"><label className="text-sm flex items-center gap-2">Month<input type="month" className="in !w-44" value={m} onChange={e=>setM(e.target.value)}/></label>{m&&<button className="alt" onClick={()=>setM('')}>Show all</button>}<button className="alt" onClick={csv}>Download CSV</button></div>
+<div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">{cards.map(([a,b])=><div key={a} className="card"><div className="mut">{a}</div><div className="serif text-xl mt-1">{rs(b)}</div></div>)}</div>
+<div className="card space-y-2"><h2 className="text-xl">Add a past deal</h2><div className="grid sm:grid-cols-5 gap-2">{[['name','Client name','text'],['phone','Phone','tel'],['value','Deal amount (₹)','number'],['got','Received (₹)','number'],['closed','Closed on','date']].map(([k,t,ty])=><label key={k} className="text-sm">{t}<input type={ty} className="in" value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></label>)}</div><button className="btn" onClick={add}>Add deal</button></div>
+{!list.length&&<p className="mut">No closed deals here. Mark a lead Won in Pipeline, or add a past deal.</p>}
+<div className="grid lg:grid-cols-2 gap-4 items-start">{list.map(l=><div key={l.id} className="card space-y-2"><h2 className="text-xl">{l.name}</h2><div className="grid grid-cols-2 gap-2">{field(l,'value','Deal amount (₹)','number')}{field(l,'closed','Closed on','date')}{field(l,'expense','Expenses (₹)','number')}{field(l,'method','Paid by (UPI, cash, bank)','text')}</div>{field(l,'note','Notes','text')}<Extras l={l} up={up} admin={admin} say={say}/></div>)}</div></>}
+
 function Security({d,up,admin,say}){const [who,setW]=useState('All'),[pin,setPin]=useState({Owner:'',Employee:''});
 if(!admin)return null;
 const f=x=>who==='All'||x.u===who;
