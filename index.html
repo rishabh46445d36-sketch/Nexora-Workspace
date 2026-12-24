@@ -224,27 +224,29 @@ return <div className="card space-y-2 max-w-md border-red-300"><h2 className="te
 <input className="in" placeholder="Type CLEAR to confirm" aria-label="Type CLEAR to confirm" value={t} onChange={e=>setT(e.target.value)}/><button className="btn !bg-red-700 disabled:opacity-40" disabled={t!=='CLEAR'||busy} onClick={clear}>{busy?'Clearing…':'Clear entries'}</button></div>}
 const day=t=>new Date(t).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
 const nextNo=leads=>'NX-'+String(Math.max(0,...leads.map(l=>l.inv?+(l.inv.no.match(/\d+$/)||[0])[0]:0))+1).padStart(3,'0');
-const bizLoad=()=>{try{return JSON.parse(localStorage.getItem('nexora-biz'))||{}}catch(e){return{}}};
+const BIZ={udyam:'UDYAM-MH-18-0596963',addr:'405, 4th Floor, Sai Amrut, Raigad Chowk, Pant Nagar, Ghatkopar East, Mumbai 400077, Maharashtra',contact:'Mobile: +91 8369737726 | Email: rishabhdube1208@gmail.com',pay:'UPI ID: rishabhdubey@kotakbank'};
+const fill=b=>({...BIZ,...Object.fromEntries(Object.entries(b||{}).filter(([k,x])=>x))});
+const bizLoad=()=>{try{return fill(JSON.parse(localStorage.getItem('nexora-biz2')))}catch(e){return{...BIZ}}};
 function makePDF(l,v){const doc=new window.jspdf.jsPDF(),rs=n=>'Rs. '+Number(n||0).toLocaleString('en-IN'),clean=t=>String(t||'').replace(/[–—]/g,'-').replace(/[’]/g,"'").replace(/₹/g,'Rs. ');
 let y=50;const T=(t,x,yy,o)=>doc.text(clean(t),x,yy,o);
 const line=(t,r,h=6)=>{const w=doc.splitTextToSize(clean(t),r?130:180);if(y+w.length*h>282){doc.addPage();y=20}doc.text(w,15,y);if(r)T(r,195,y,{align:'right'});y+=w.length*h};
 doc.setFillColor(0,66,37);doc.rect(0,0,210,36,'F');doc.setTextColor(255);doc.setFontSize(24);T('Nexora',15,18);doc.setFontSize(9);doc.setTextColor(197,160,89);T('YOUR VISION - OUR CODE',15,26);
 doc.setTextColor(255);doc.setFontSize(14);T(v.issued?'INVOICE '+v.no:'DRAFT (not issued)',195,18,{align:'right'});doc.setFontSize(10);T(day(new Date(v.date+'T12:00')),195,26,{align:'right'});
-doc.setTextColor(26);if(v.biz.udyam)line('Udyam Registration No: '+v.biz.udyam);if(v.biz.contact)line(v.biz.contact);y+=4;
+doc.setTextColor(26);line('NEXORA - Micro Enterprise (Services)');if(v.biz.addr)line(v.biz.addr);if(v.biz.contact)line(v.biz.contact);if(v.biz.udyam)line('Udyam Registration No: '+v.biz.udyam);y+=6;
 line('Billed to: '+l.name);if(l.phone)line(l.phone);if(v.address)line(v.address);y+=6;
 doc.setFontSize(12);line('Description','Amount');doc.setDrawColor(197,160,89);doc.line(15,y-3,195,y-3);y+=3;doc.setFontSize(10);
 v.lines.forEach((x,i)=>{line(x.d,rs(x.a));if(!i&&v.features)v.features.forEach(f=>line('  - '+f,'',5))});
 doc.line(15,y,195,y);y+=8;const total=v.lines.reduce((a,x)=>a+Number(x.a||0),0);
 doc.setFontSize(12);line('Total',rs(total),7);doc.setFontSize(10);(l.payments||[]).forEach(x=>line((x.k||'Payment received')+' on '+day(x.t),rs(x.a)));
-doc.setFontSize(12);line('Balance due',rs(total-paid(l)),9);if(v.biz.pay){doc.setFontSize(10);line('Payment details: '+v.biz.pay)}return doc}
+doc.setFontSize(12);line('Balance due',rs(total-paid(l)),9);doc.setFontSize(10);y+=4;if(v.biz.pay)line('Payment details - '+v.biz.pay);y+=4;line('This is a computer-generated invoice.');return doc}
 function Invoice({l,leads,up,say,close}){
-const [v,setV]=useState(()=>l.inv||{no:nextNo(leads),date:today(),address:'',features:null,issued:false,biz:bizLoad(),lines:[{d:l.pkg||'Website design and development',a:l.value}]});
+const [v,setV]=useState(()=>l.inv?{...l.inv,biz:fill(l.inv.biz)}:{no:nextNo(leads),date:today(),address:'',features:null,issued:false,biz:bizLoad(),lines:[{d:l.pkg||'Website design and development',a:l.value}]});
 const set=p=>setV(x=>({...x,...p})),total=v.lines.reduce((a,x)=>a+Number(x.a||0),0);
 const setLine=(i,p)=>set({lines:v.lines.map((x,j)=>j===i?{...x,...p}:x)});
 const pick=k=>{const pk=PK[k];if(!pk)return;const first=k==='custom'?{d:'Custom package',a:v.lines[0].a}:{d:pk.name+' website package',a:pk.INR};set({lines:[first,...v.lines.slice(1)],features:k==='custom'?null:pk.items})};
 const valid=()=>{if(!v.no.trim()||!v.date)return say('Enter the invoice number and date');if(total<=0||total<paid(l))return say('The total can’t be less than the money received');
 if(leads.some(o=>o.id!==l.id&&o.inv&&o.inv.no.toLowerCase()===v.no.trim().toLowerCase()))return say('That invoice number is already used');return true};
-const save=()=>{if(valid()!==true)return;const inv={...v,no:v.no.trim(),issued:true};localStorage.setItem('nexora-biz',JSON.stringify(v.biz));setV(inv);setLead(up,l.id,{inv,value:total,pkg:v.lines[0].d},'Issued invoice '+inv.no+' to '+l.name);say('Invoice '+inv.no+' saved')};
+const save=()=>{if(valid()!==true)return;const inv={...v,no:v.no.trim(),issued:true};localStorage.setItem('nexora-biz2',JSON.stringify(v.biz));setV(inv);setLead(up,l.id,{inv,value:total,pkg:v.lines[0].d},'Issued invoice '+inv.no+' to '+l.name);say('Invoice '+inv.no+' saved')};
 const saved=v.issued&&JSON.stringify(v)===JSON.stringify(l.inv);
 const pdf=()=>makePDF(l,{...v,issued:saved}),file=()=>(saved?v.no:'draft')+'-'+l.name.replace(/\W+/g,'-')+'.pdf';
 const send=async()=>{const f=new File([pdf().output('blob')],file(),{type:'application/pdf'});const text=`Hi ${l.name}, here is invoice ${v.no} from Nexora.`;
@@ -256,7 +258,7 @@ return <Modal side close={close}><h2 className="text-2xl">Invoice for {l.name}</
 {v.lines.map((x,i)=><div key={i} className="flex gap-2"><input aria-label="Item" placeholder="Item or package name" className="in" value={x.d} onChange={e=>setLine(i,{d:e.target.value})}/><input aria-label="Amount" type="number" className="in !w-28" value={x.a} onChange={e=>setLine(i,{a:e.target.value})}/>{i>0&&<button aria-label="Remove line" onClick={()=>set({lines:v.lines.filter((_,j)=>j!==i)})}><Ic n="X"/></button>}</div>)}
 <button className="text-sm text-[#004225]" onClick={()=>set({lines:[...v.lines,{d:'',a:''}]})}>+ Add a line</button>
 <p className="font-semibold">Total {money(total,'INR')}, balance due {money(total-paid(l),'INR')}</p>
-{F('Udyam registration number',v.biz.udyam,udyam=>set({biz:{...v.biz,udyam}}))}{F('Your phone / email / address',v.biz.contact,contact=>set({biz:{...v.biz,contact}}))}{F('Your UPI / bank details',v.biz.pay,pay=>set({biz:{...v.biz,pay}}))}
+{F('Udyam registration number',v.biz.udyam,udyam=>set({biz:{...v.biz,udyam}}))}{F('Your business address',v.biz.addr,addr=>set({biz:{...v.biz,addr}}))}{F('Your phone and email',v.biz.contact,contact=>set({biz:{...v.biz,contact}}))}{F('Your UPI / bank details',v.biz.pay,pay=>set({biz:{...v.biz,pay}}))}
 <div className="flex flex-wrap gap-2"><button className="btn" onClick={save}>{l.inv?'Save changes':'Issue invoice'}</button><button className="alt" onClick={()=>window.open(pdf().output('bloburl'),'_blank')}><Ic n="Printer"/>View / Print</button><button className="alt" onClick={()=>pdf().save(file())}>Download PDF</button><button className="alt" disabled={!saved} onClick={send}><Ic n="MessageCircle"/>Send on WhatsApp</button></div>
 <p className="mut">{saved?'Issued and saved.':'Draft: no number is used until you save.'}</p>
 {l.inv&&<Del label="Cancel invoice and free its number" onYes={()=>{setLead(up,l.id,{inv:null},'Cancelled invoice '+l.inv.no);close()}}/>}</Modal>}
