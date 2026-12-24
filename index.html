@@ -6,6 +6,7 @@
 <meta name="claude:search" content="A workspace for a web agency: lead queue, sales pipeline, proposal builder, client project tracker and a sign-in and activity log. Dark green, gold and cream glassmorphism design with smooth animations. A lightweight agency CRM.">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -139,12 +140,15 @@ const today=()=>new Date().toLocaleDateString('en-CA');
 const paid=l=>(l.payments||[]).reduce((a,x)=>a+x.a,0);
 const wa=(l,text)=>{let n=l.phone.replace(/\D/g,'');if(n.length===10)n=(l.loc==='USA'?'1':'91')+n;return `https://wa.me/${n}?text=${encodeURIComponent(text)}`};
 const WA=({l,text,up})=>!l.phone?null:<a className="alt" target="_blank" rel="noreferrer" href={wa(l,text)} onClick={()=>up(s=>s,'Opened WhatsApp for '+l.name)}><Ic n="MessageCircle"/>WhatsApp</a>;
-function Extras({l,up,admin,say}){const [amt,setA]=useState('');const due=l.value-paid(l);
-const record=()=>{const a=Number(amt);if(!(a>0)||a>due)return say('Enter an amount up to the balance due');setLead(up,l.id,{payments:[...(l.payments||[]),{a,t:Date.now()}]},`Recorded ${money(a,l.cur)} from ${l.name}`);setA('')};
+function Extras({l,up,admin,say}){const [amt,setA]=useState(''),[on,setOn]=useState(today());const due=l.value-paid(l);
+const record=()=>{const a=Number(amt);if(!(a>0)||a>due)return say('Enter an amount up to the balance due');if(!on)return say('Pick the date you received it');
+const k=a===due?'Final payment':(l.payments||[]).length?'Part payment':'Advance';
+setLead(up,l.id,{payments:[...(l.payments||[]),{a,k,t:new Date(on+'T12:00').getTime()}]},`Recorded ${money(a,l.cur)} from ${l.name}`);setA('')};
 return <div className="space-y-2 text-sm"><label className="block">Follow-up date<input type="date" className="in" value={l.follow||''} onChange={e=>setLead(up,l.id,{follow:e.target.value},`Set follow-up for ${l.name}: ${e.target.value||'none'}`)}/></label>
 <div>Received {money(paid(l),l.cur)}, balance due <b>{money(Math.max(0,due),l.cur)}</b></div>
-{(l.payments||[]).map((x,i)=><div key={i} className="flex justify-between text-xs"><span>{i===0?'Advance':'Payment'} {money(x.a,l.cur)}, {when(x.t)}</span>{admin&&<button className="text-red-700" onClick={()=>setLead(up,l.id,{payments:l.payments.filter((_,j)=>j!==i)},'Removed a payment from '+l.name)}>Remove</button>}</div>)}
-{admin&&due>0&&<div className="flex gap-2"><input type="number" min="1" aria-label="Amount received" placeholder="Amount received" className="in min-w-0" value={amt} onChange={e=>setA(e.target.value)}/><button className="btn" onClick={record}>Record</button></div>}</div>}
+{(l.payments||[]).map((x,i)=><div key={i} className="flex justify-between text-xs"><span>{x.k||(i===0?'Advance':'Payment')} {money(x.a,l.cur)} on {day(x.t)}</span>{admin&&<button className="text-red-700" onClick={()=>setLead(up,l.id,{payments:l.payments.filter((_,j)=>j!==i)},'Removed a payment from '+l.name)}>Remove</button>}</div>)}
+{due<=0&&paid(l)>0&&<div className="text-[#004225] font-medium">Paid in full</div>}
+{admin&&due>0&&<div className="flex flex-wrap gap-2"><input type="date" aria-label="Date received" className="in" value={on} onChange={e=>setOn(e.target.value)}/><input type="number" min="1" aria-label="Amount received" placeholder="Amount received" className="in min-w-0" value={amt} onChange={e=>setA(e.target.value)}/><button className="btn" onClick={record}>Record</button></div>}</div>}
 
 function Leads({d,up,admin,say}){
 const [cat,setC]=useState('All'),[loc,setL]=useState('All'),[q,setQ]=useState(''),[sel,setSel]=useState(null),[add,setAdd]=useState(null),[pitch,setP]=useState('');
@@ -211,11 +215,51 @@ const clear=async()=>{setB(true);try{for(const k of ['log','sessions']){const do
 localStorage.removeItem('nexora-sid-'+auth.currentUser.uid);location.reload()}catch(e){setB(false);say('Clearing didn’t finish. Publish the new rules, then try again.')}};
 return <div className="card space-y-2 max-w-md border-red-300"><h2 className="text-xl text-red-700">Clear login records and activity</h2><p className="mut">Permanently deletes all login times and “What was done” entries for both of you. Leads, projects, proposals and money records stay.</p>
 <input className="in" placeholder="Type CLEAR to confirm" aria-label="Type CLEAR to confirm" value={t} onChange={e=>setT(e.target.value)}/><button className="btn !bg-red-700 disabled:opacity-40" disabled={t!=='CLEAR'||busy} onClick={clear}>{busy?'Clearing…':'Clear entries'}</button></div>}
+const day=t=>new Date(t).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+const nextNo=leads=>'NX-'+String(Math.max(0,...leads.map(l=>l.inv?+(l.inv.no.match(/\d+$/)||[0])[0]:0))+1).padStart(3,'0');
+const bizLoad=()=>{try{return JSON.parse(localStorage.getItem('nexora-biz'))||{}}catch(e){return{}}};
+function makePDF(l,v){const doc=new window.jspdf.jsPDF(),rs=n=>'Rs. '+Number(n||0).toLocaleString('en-IN'),clean=t=>String(t||'').replace(/[–—]/g,'-').replace(/[’]/g,"'").replace(/₹/g,'Rs. ');
+let y=50;const T=(t,x,yy,o)=>doc.text(clean(t),x,yy,o);
+const line=(t,r,h=6)=>{const w=doc.splitTextToSize(clean(t),r?130:180);if(y+w.length*h>282){doc.addPage();y=20}doc.text(w,15,y);if(r)T(r,195,y,{align:'right'});y+=w.length*h};
+doc.setFillColor(0,66,37);doc.rect(0,0,210,36,'F');doc.setTextColor(255);doc.setFontSize(24);T('Nexora',15,18);doc.setFontSize(9);doc.setTextColor(197,160,89);T('YOUR VISION - OUR CODE',15,26);
+doc.setTextColor(255);doc.setFontSize(14);T(v.issued?'INVOICE '+v.no:'DRAFT (not issued)',195,18,{align:'right'});doc.setFontSize(10);T(day(new Date(v.date+'T12:00')),195,26,{align:'right'});
+doc.setTextColor(26);if(v.biz.udyam)line('Udyam Registration No: '+v.biz.udyam);if(v.biz.contact)line(v.biz.contact);y+=4;
+line('Billed to: '+l.name);if(l.phone)line(l.phone);if(v.address)line(v.address);y+=6;
+doc.setFontSize(12);line('Description','Amount');doc.setDrawColor(197,160,89);doc.line(15,y-3,195,y-3);y+=3;doc.setFontSize(10);
+v.lines.forEach((x,i)=>{line(x.d,rs(x.a));if(!i&&v.features)v.features.forEach(f=>line('  - '+f,'',5))});
+doc.line(15,y,195,y);y+=8;const total=v.lines.reduce((a,x)=>a+Number(x.a||0),0);
+doc.setFontSize(12);line('Total',rs(total),7);doc.setFontSize(10);(l.payments||[]).forEach(x=>line((x.k||'Payment')+' received on '+day(x.t),rs(x.a)));
+doc.setFontSize(12);line('Balance due',rs(total-paid(l)),9);if(v.biz.pay){doc.setFontSize(10);line('Payment details: '+v.biz.pay)}return doc}
+function Invoice({l,leads,up,say,close}){
+const [v,setV]=useState(()=>l.inv||{no:nextNo(leads),date:today(),address:'',features:null,issued:false,biz:bizLoad(),lines:[{d:l.pkg||'Website design and development',a:l.value}]});
+const set=p=>setV(x=>({...x,...p})),total=v.lines.reduce((a,x)=>a+Number(x.a||0),0);
+const setLine=(i,p)=>set({lines:v.lines.map((x,j)=>j===i?{...x,...p}:x)});
+const pick=k=>{const pk=PK[k];if(!pk)return;const first=k==='custom'?{d:'Custom package',a:v.lines[0].a}:{d:pk.name+' website package',a:pk.INR};set({lines:[first,...v.lines.slice(1)],features:k==='custom'?null:pk.items})};
+const valid=()=>{if(!v.no.trim()||!v.date)return say('Enter the invoice number and date');if(total<=0||total<paid(l))return say('The total can’t be less than the money received');
+if(leads.some(o=>o.id!==l.id&&o.inv&&o.inv.no.toLowerCase()===v.no.trim().toLowerCase()))return say('That invoice number is already used');return true};
+const save=()=>{if(valid()!==true)return;const inv={...v,no:v.no.trim(),issued:true};localStorage.setItem('nexora-biz',JSON.stringify(v.biz));setV(inv);setLead(up,l.id,{inv,value:total,pkg:v.lines[0].d},'Issued invoice '+inv.no+' to '+l.name);say('Invoice '+inv.no+' saved')};
+const saved=v.issued&&JSON.stringify(v)===JSON.stringify(l.inv);
+const pdf=()=>makePDF(l,{...v,issued:saved}),file=()=>(saved?v.no:'draft')+'-'+l.name.replace(/\W+/g,'-')+'.pdf';
+const send=async()=>{const f=new File([pdf().output('blob')],file(),{type:'application/pdf'});const text=`Hi ${l.name}, here is invoice ${v.no} from Nexora.`;
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text})}catch(e){}}else{pdf().save(file());if(l.phone)window.open(wa(l,text),'_blank');say('PDF downloaded. Attach it in the WhatsApp chat.')}};
+const F=(label,value,on,type='text')=><label className="block text-sm">{label}<input type={type} className="in" value={value||''} onChange={e=>on(e.target.value)}/></label>;
+return <Modal side close={close}><h2 className="text-2xl">Invoice for {l.name}</h2>
+{F('Invoice number',v.no,no=>set({no}))}{F('Invoice date',v.date,date=>set({date}),'date')}{F('Client address',v.address,address=>set({address}))}
+<label className="block text-sm">Package<select className="in" value="" onChange={e=>pick(e.target.value)}><option value="">Choose to fill the first line</option>{Object.entries(PK).map(([k,x])=><option key={k} value={k}>{x.name}{x.INR?' — '+money(x.INR,'INR'):''}</option>)}</select></label>
+{v.lines.map((x,i)=><div key={i} className="flex gap-2"><input aria-label="Item" placeholder="Item or package name" className="in" value={x.d} onChange={e=>setLine(i,{d:e.target.value})}/><input aria-label="Amount" type="number" className="in !w-28" value={x.a} onChange={e=>setLine(i,{a:e.target.value})}/>{i>0&&<button aria-label="Remove line" onClick={()=>set({lines:v.lines.filter((_,j)=>j!==i)})}><Ic n="X"/></button>}</div>)}
+<button className="text-sm text-[#004225]" onClick={()=>set({lines:[...v.lines,{d:'',a:''}]})}>+ Add a line</button>
+<p className="font-semibold">Total {money(total,'INR')}, balance due {money(total-paid(l),'INR')}</p>
+{F('Udyam registration number',v.biz.udyam,udyam=>set({biz:{...v.biz,udyam}}))}{F('Your phone / email / address',v.biz.contact,contact=>set({biz:{...v.biz,contact}}))}{F('Your UPI / bank details',v.biz.pay,pay=>set({biz:{...v.biz,pay}}))}
+<div className="flex flex-wrap gap-2"><button className="btn" onClick={save}>{l.inv?'Save changes':'Issue invoice'}</button><button className="alt" onClick={()=>window.open(pdf().output('bloburl'),'_blank')}><Ic n="Printer"/>View / Print</button><button className="alt" onClick={()=>pdf().save(file())}>Download PDF</button><button className="alt" disabled={!saved} onClick={send}><Ic n="MessageCircle"/>Send on WhatsApp</button></div>
+<p className="mut">{saved?'Issued and saved.':'Draft: no number is used until you save.'}</p>
+{l.inv&&<Del label="Cancel invoice and free its number" onYes={()=>{setLead(up,l.id,{inv:null},'Cancelled invoice '+l.inv.no);close()}}/>}</Modal>}
+
 function Del({label,onYes}){const [ask,setA]=useState(false);
 return ask?<div className="flex gap-3 items-center text-sm">Delete for good?<button className="text-red-700 font-semibold" onClick={onYes}>Yes, delete</button><button onClick={()=>setA(false)}>Cancel</button></div>:<button className="block text-sm text-red-700" onClick={()=>setA(true)}>{label}</button>}
 
 function Earnings({d,up,admin,say}){
-const blank={name:'',phone:'',value:'',got:'',closed:today()};
+const blank={name:'',phone:'',value:'',got:'',closed:today(),pk:'custom',label:''};
+const [bill,setBill]=useState(null);
 const [m,setM]=useState(''),[f,setF]=useState(blank);
 if(!admin)return null;
 const list=d.leads.filter(l=>l.stage==='Won'&&(!m||(l.closed||'').startsWith(m)));
@@ -228,7 +272,7 @@ const old=d.leads.find(l=>key(l.name)===key(name));
 if(old&&old.stage==='Won')return say('That client is already listed below');
 const pays=[...((old&&old.payments)||[]),...(g?[{a:g,t:new Date(f.closed+'T12:00').getTime()}]:[])];
 if(pays.reduce((a,x)=>a+x.a,0)>v)return say('Received can’t be more than the deal amount');
-const patch={stage:'Won',pipe:true,contacted:true,value:v,cur:'INR',closed:f.closed,payments:pays,...(f.phone.trim()?{phone:f.phone.trim()}:{})};
+const patch={pkg:f.pk==='custom'?(f.label.trim()||'Custom package'):PK[f.pk].name+' website package',stage:'Won',pipe:true,contacted:true,value:v,cur:'INR',closed:f.closed,payments:pays,...(f.phone.trim()?{phone:f.phone.trim()}:{})};
 if(old)setLead(up,old.id,patch,'Closed deal for '+old.name);
 else up(s=>({...s,leads:[{...mk(name,'Clinic','Mumbai','Mumbai','',5,'Won',true),...patch},...s.leads]}),'Added closed deal '+name);
 setF(blank)};
@@ -239,11 +283,14 @@ const field=(l,k,label,type)=><label className="block text-sm">{label}<input key
 return <><div className="flex flex-wrap gap-2 items-center"><label className="text-sm flex items-center gap-2">Month<input type="month" className="in !w-44" value={m} onChange={e=>setM(e.target.value)}/></label>{m&&<button className="alt" onClick={()=>setM('')}>Show all</button>}<button className="alt" onClick={csv}>Download CSV</button></div>
 <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">{cards.map(([a,b])=><div key={a} className="card"><div className="mut">{a}</div><div className="serif text-xl mt-1">{rs(b)}</div></div>)}</div>
 <div className="card space-y-2"><h2 className="text-xl">Add a past deal</h2>
-<label className="block text-sm max-w-md">Completed projects<select className="in" value={done.some(p=>p.name===f.name)?f.name:''} onChange={e=>setF({...f,name:e.target.value})}><option value="">{done.length?'Choose a client, or type the name below':'No completed projects waiting to be added'}</option>{done.map(p=><option key={p.id} value={p.name}>{p.name}</option>)}</select></label><div className="grid sm:grid-cols-5 gap-2">{[['name','Client name','text'],['phone','Phone (optional)','tel'],['value','Deal amount (₹)','number'],['got','Received (₹)','number'],['closed','Closed on','date']].map(([k,t,ty])=><label key={k} className="text-sm">{t}<input type={ty} className="in" value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></label>)}</div><button className="btn" onClick={add}>Add deal</button></div>
+<label className="block text-sm max-w-md">Completed projects<select className="in" value={done.some(p=>p.name===f.name)?f.name:''} onChange={e=>setF({...f,name:e.target.value})}><option value="">{done.length?'Choose a client, or type the name below':'No completed projects waiting to be added'}</option>{done.map(p=><option key={p.id} value={p.name}>{p.name}</option>)}</select></label><div className="grid sm:grid-cols-2 gap-2 max-w-2xl"><label className="text-sm">Package<select className="in" value={f.pk} onChange={e=>{const k=e.target.value;setF({...f,pk:k,value:PK[k].INR||''})}}>{Object.entries(PK).map(([k,x])=><option key={k} value={k}>{x.name}</option>)}</select></label>{f.pk==='custom'&&<label className="text-sm">Custom package name<input className="in" value={f.label} onChange={e=>setF({...f,label:e.target.value})}/></label>}</div>
+<div className="grid sm:grid-cols-5 gap-2">{[['name','Client name','text'],['phone','Phone (optional)','tel'],['value','Deal amount (₹)','number'],['got','Received (₹)','number'],['closed','Closed on','date']].map(([k,t,ty])=><label key={k} className="text-sm">{t}<input type={ty} className="in" value={f[k]} onChange={e=>setF({...f,[k]:e.target.value})}/></label>)}</div><button className="btn" onClick={add}>Add deal</button></div>
 {!list.length&&<p className="mut">No closed deals here. Mark a lead Won in Pipeline, or add a past deal.</p>}
-<div className="grid lg:grid-cols-2 gap-4 items-start">{list.map(l=><div key={l.id} className="card space-y-2"><h2 className="text-xl">{l.name}</h2><div className="grid grid-cols-2 gap-2">{field(l,'value','Deal amount (₹)','number')}{field(l,'closed','Closed on','date')}{field(l,'expense','Expenses (₹)','number')}{field(l,'method','Paid by (UPI, cash, bank)','text')}</div>{field(l,'note','Notes','text')}<Extras l={l} up={up} admin={admin} say={say}/>
+<div className="grid lg:grid-cols-2 gap-4 items-start">{list.map(l=><div key={l.id} className="card space-y-2"><h2 className="text-xl">{l.name}</h2><div className="grid grid-cols-2 gap-2">{field(l,'value','Deal amount (₹)','number')}{field(l,'closed','Closed on','date')}{field(l,'expense','Expenses (₹)','number')}{field(l,'method','Paid by (UPI, cash, bank)','text')}</div>{field(l,'note','Notes','text')}<p className="text-sm">{l.pkg||'No package chosen'}{l.inv?' · Invoice '+l.inv.no:''}</p><Extras l={l} up={up} admin={admin} say={say}/>
+<button className="btn" onClick={()=>setBill(l.id)}><Ic n="FileText"/>Invoice</button>
 <button className="block text-sm text-[#004225]" onClick={()=>setLead(up,l.id,{stage:'Negotiating'},'Reopened deal for '+l.name)}>Not closed yet, move back to Negotiating</button>
-<Del label="Delete this entry" onYes={()=>up(s=>({...s,leads:s.leads.filter(x=>x.id!==l.id)}),'Deleted closed deal '+l.name)}/></div>)}</div></>}
+
+<Del label="Delete this entry" onYes={()=>up(s=>({...s,leads:s.leads.filter(x=>x.id!==l.id)}),'Deleted closed deal '+l.name)}/></div>)}</div>{d.leads.filter(l=>l.id===bill).map(l=><Invoice key={l.id} l={l} leads={d.leads} up={up} say={say} close={()=>setBill(null)}/>)}</>}
 
 function Security({d,up,admin,say}){const [who,setW]=useState('All'),[pin,setPin]=useState({Owner:'',Employee:''});
 if(!admin)return null;
