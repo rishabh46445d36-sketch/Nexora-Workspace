@@ -52,17 +52,20 @@ const {useState,useEffect}=React, KEY='nexora-v1';
 const Ic=({n,s=16})=>{const C=window.LucideReact&&window.LucideReact[n];return C?<C size={s}/>:null};
 const STAGES=['New Lead','Contacted','Demo Sent','Negotiating','Won / Lost'], STATUS=['New Lead','Contacted','Demo Sent','Negotiating','Won','Lost'];
 const STEPS=['Discovery','Wireframe','Development','Review','Live'], ASSETS=['Logo','Photos','Service List','Opening Hours'];
-const PK={clinic:{name:'Clinic Starter',USD:800,INR:25000,items:['Services and doctor profiles','Appointment enquiry form','Map, hours and click-to-call']},gym:{name:'Gym Booking Site',USD:1200,INR:40000,items:['Class timetable and trial booking','Membership plans','Gallery, map and WhatsApp link']},custom:{name:'Custom',USD:0,INR:0,items:['Scope agreed with you']}};
+const PK={basic:{name:'Basic (one-page website)',INR:5999,days:'5–7 days',items:['Single-page custom website: Home, About, Courses and Contact sections','Mobile and desktop responsive','Google Maps, image and content integration','Fast loading, deployment, hosting setup and domain connection','SSL/HTTPS where supported','2 revisions and 7 days of free support']},
+professional:{name:'Professional (3–4 pages)',INR:9999,days:'7–10 days',items:['3–4 pages: Home, About, Courses/Services, Contact','Custom responsive design','Enquiry form, WhatsApp and Google Maps','Images, content, deployment and SSL/HTTPS','3 revisions and 30-day support']},
+premium:{name:'Premium (5–6 pages)',INR:14999,days:'10–14 days',items:['5–6 pages including Faculty/Team and Results','Premium UI/UX, responsive design','Admission/enquiry form, WhatsApp, Maps and Analytics','Testimonials, performance optimisation and SSL/HTTPS','4 revisions and 3-month support']},
+custom:{name:'Custom',INR:0,days:'',items:['Scope agreed with you']}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const money=(v,c)=>(c==='INR'?'₹':'$')+Number(v||0).toLocaleString(c==='INR'?'en-IN':'en-US');
 const when=t=>t?new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'';
 const pitchFor=(n,c,a)=>`Hi ${n}, people in ${a} searching for a ${c==='Gym'?'gym':'clinic'} can’t find a website for you yet. Nexora can build one with ${c==='Gym'?'trial-class booking':'appointment requests'} in about two weeks, so may I send you a free demo?`;
-const mk=(name,cat,loc,area,phone,score,stage,pipe)=>({id:uid(),name,cat,loc,area,phone,score,stage,pipe,contacted:stage!=='New Lead',value:PK[cat==='Gym'?'gym':'clinic'][loc==='USA'?'USD':'INR'],cur:loc==='USA'?'USD':'INR',pitch:pitchFor(name,cat,area)});
+const mk=(name,cat,loc,area,phone,score,stage,pipe)=>({id:uid(),name,cat,loc,area,phone,score,stage,pipe,contacted:stage!=='New Lead',value:PK.basic.INR,cur:'INR',pitch:pitchFor(name,cat,area)});
 firebase.initializeApp({apiKey:"AIzaSyC1tC2PGkvHcnMVGdUNtke19OKSo_w57ME",authDomain:"nexora-workspace-32c8f.firebaseapp.com",projectId:"nexora-workspace-32c8f",storageBucket:"nexora-workspace-32c8f.firebasestorage.app",messagingSenderId:"483339359212",appId:"1:483339359212:web:fcf69abfd5299d848226c9"});
 const auth=firebase.auth(),db=firebase.firestore(),now=()=>firebase.firestore.FieldValue.serverTimestamp();
 const ROLES={DK1UH45kOshYYGUYQX6tu6YsNw83:'Owner',MDarIaa2YehiN5NYfvwXlt6r4Ki2:'Employee'};
 const COLS=['leads','projects','proposals'];
-const empty=()=>{let draft={lead:'',pkg:'clinic',cur:'INR',price:25000,url:'',weeks:2,notes:'50% advance, balance on launch.'};try{draft=JSON.parse(localStorage.getItem('nexora-draft'))||draft}catch(e){}return{leads:[],projects:[],proposals:[],sessions:[],log:[],draft,me:null}};
+const empty=()=>{let draft={lead:'',pkg:'basic',cur:'INR',price:5999,url:'',days:'5–7 days',notes:'50% advance, balance on launch.'};try{draft=JSON.parse(localStorage.getItem('nexora-draft2'))||draft}catch(e){}return{leads:[],projects:[],proposals:[],sessions:[],log:[],draft,me:null}};
 const row=x=>{const o={...x.data({serverTimestamps:'estimate'}),id:x.id};['t','in','out','seen'].forEach(k=>{if(o[k]&&o[k].toMillis)o[k]=o[k].toMillis()});return o};
 const Badge=({children})=><span className="inline-block border border-[#C5A059] text-[#7a5d22] bg-[#fbf5e8] rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap">{children}</span>;
 const Modal=({children,close,side})=><div className={"veil fixed inset-0 z-30 bg-black/30 flex "+(side?'justify-end':'items-center justify-center p-4')} onClick={close}><div onClick={e=>e.stopPropagation()} className={"sheet overflow-y-auto p-6 space-y-3 "+(side?'drawer w-full max-w-md h-full':'pop w-full max-w-md rounded-2xl max-h-full')}><button aria-label="Close" className="float-right" onClick={close}><Ic n="X"/></button>{children}</div></div>;
@@ -83,7 +86,7 @@ useEffect(()=>{if(!me)return;const sub=(q,k)=>q.onSnapshot(r=>put({...ref.curren
 const off=COLS.map(k=>sub(db.collection(k),k));const log=db.collection('log');
 off.push(sub(me.u==='Owner'?log.orderBy('t','desc').limit(500):log.where('uid','==',me.uid),'log'));
 if(me.u==='Owner')off.push(sub(db.collection('sessions').orderBy('in','desc').limit(200),'sessions'));
-const beat=()=>db.collection('sessions').doc(me.sid).update({seen:now()}).catch(fail);const t=setInterval(beat,60000);beat();
+const beat=()=>db.collection('sessions').doc(me.sid).update({seen:now()}).catch(()=>{});const t=setInterval(beat,60000);beat();
 return()=>{off.forEach(f=>f());clearInterval(t)}},[me&&me.sid]);
 useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2500);return()=>clearTimeout(t)},[toast]);
 const up=(fn,msg)=>{const s=ref.current,n=fn(s);put(n);
@@ -91,7 +94,7 @@ COLS.forEach(k=>{if(s[k]===n[k])return;const old=Object.fromEntries(s[k].map(x=>
 n[k].forEach(x=>{const o=old[x.id];delete old[x.id];const r=db.collection(k).doc(x.id);if(!o)return r.set(x).catch(fail);
 const ch=Object.fromEntries(Object.entries(x).filter(([f,v])=>JSON.stringify(v)!==JSON.stringify(o[f])));if(Object.keys(ch).length)r.update(ch).catch(fail)});
 Object.keys(old).forEach(id=>db.collection(k).doc(id).delete().catch(fail))});
-if(s.draft!==n.draft)localStorage.setItem('nexora-draft',JSON.stringify(n.draft));
+if(s.draft!==n.draft)localStorage.setItem('nexora-draft2',JSON.stringify(n.draft));
 if(msg&&n.me)addLog(n.me,msg)};
 const go=v=>{setView(v);up(s=>s,'Opened '+v)};
 if(!ready)return <p className="p-8">Loading…</p>;
@@ -120,7 +123,7 @@ function Count({n}){const [v,setV]=useState(0);useEffect(()=>{let f,t0;const ste
 
 function Overview({d,up,admin,go}){
 const due=d.leads.filter(l=>l.follow&&l.follow<=today()&&l.stage!=='Lost').sort((a,b)=>a.follow.localeCompare(b.follow));
-const both=f=>['INR','USD'].map(c=>money(d.leads.filter(l=>l.cur===c).reduce((a,l)=>a+f(l),0),c)).join(' + ');
+const both=f=>money(d.leads.reduce((a,l)=>a+f(l),0),'INR');
 const month=l=>(l.payments||[]).filter(x=>new Date(x.t).toLocaleDateString('en-CA').slice(0,7)===today().slice(0,7)).reduce((a,x)=>a+x.a,0);
 const k=[['Total Leads',d.leads.length],['Avg. AI Score',(d.leads.reduce((a,l)=>a+l.score,0)/(d.leads.length||1)).toFixed(1)],['Active Proposals',d.proposals.length],['Collected this month',admin?both(month):'Owner only'],['Balance due',admin?both(l=>l.stage==='Won'?Math.max(0,l.value-paid(l)):0):'Owner only']];
 return <><div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{k.map(([a,b])=><div key={a} className="card border-t-2 border-t-[#C5A059]"><div className="mut">{a}</div><div className="serif text-2xl mt-2">{typeof b==='number'?<Count n={b}/>:b}</div></div>)}</div>
@@ -177,20 +180,19 @@ return <div className="flex gap-3 overflow-x-auto pb-3">{STAGES.map((s,i)=><div 
 
 function Proposals({d,up,say}){
 const f=d.draft, lead=d.leads.find(l=>l.id===f.lead)||d.leads[0], pk=PK[f.pkg];
-const set=patch=>up(s=>{const n={...s.draft,...patch};if('pkg' in patch||'cur' in patch)n.price=PK[n.pkg][n.cur];return{...s,draft:n}});
+const set=patch=>up(s=>{const n={...s.draft,...patch};if('pkg' in patch){n.price=PK[n.pkg].INR;n.days=PK[n.pkg].days}return{...s,draft:n}});
 const F=(t,el)=><label className="block text-sm">{t}{el}</label>;
 const link=`https://nexora.example/p/${lead?lead.id:'new'}`;
 return <div className="grid lg:grid-cols-2 gap-6 items-start"><div className="card space-y-3">
 {F('Lead',<select className="in" value={lead?lead.id:''} onChange={e=>set({lead:e.target.value})}>{d.leads.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select>)}
-{F('Package',<select className="in" value={f.pkg} onChange={e=>set({pkg:e.target.value})}>{Object.entries(PK).map(([k,v])=><option key={k} value={k}>{v.name}{v.USD?` — $${v.USD} / ₹${v.INR.toLocaleString('en-IN')}`:''}</option>)}</select>)}
-<div className="flex gap-2">{['INR','USD'].map(c=><button key={c} className={f.cur===c?'btn':'alt'} onClick={()=>set({cur:c})}>{c}</button>)}</div>
-{[['price','Price','number'],['url','Live demo URL','url'],['weeks','Timeline (weeks)','number']].map(([k,t,ty])=><React.Fragment key={k}>{F(t,<input className="in" type={ty} value={f[k]} onChange={e=>set({[k]:e.target.value})}/>)}</React.Fragment>)}
+{F('Package',<select className="in" value={f.pkg} onChange={e=>set({pkg:e.target.value})}>{Object.entries(PK).map(([k,v])=><option key={k} value={k}>{v.name}{v.INR?' — '+money(v.INR,'INR'):''}</option>)}</select>)}
+{[['price','Price (₹)','number'],['url','Live demo URL','url'],['days','Delivery time','text']].map(([k,t,ty])=><React.Fragment key={k}>{F(t,<input className="in" type={ty} value={f[k]} onChange={e=>set({[k]:e.target.value})}/>)}</React.Fragment>)}
 {F('Notes',<textarea className="in" rows="3" value={f.notes} onChange={e=>set({notes:e.target.value})}/>)}
 <div className="flex flex-wrap gap-2"><button className="btn" disabled={!lead} onClick={()=>{up(s=>({...s,proposals:[{...f,lead:lead.id,id:uid()},...s.proposals.filter(x=>x.lead!==lead.id)]}),'Saved proposal for '+lead.name);say('Proposal saved')}}>Save proposal</button><button className="alt" onClick={()=>copy(link,say)}><Ic n="Copy"/>Copy Shareable Link</button></div>
 <p className="mut">The link is simulated and won’t open. To export a PDF, use this page’s Export → PDF menu.</p></div>
 <div id="proposal" className="bg-[#F9F6F0] border-2 border-[#C5A059] rounded-lg overflow-hidden"><div className="bg-[#004225] text-white p-6"><div className="serif text-3xl">Nexora</div><div className="text-[10px] tracking-[.2em] text-[#C5A059]">YOUR VISION • OUR CODE</div></div>
 <div className="p-6 space-y-4"><h2 className="text-2xl text-[#004225]">Website proposal for {lead?lead.name:'your business'}</h2><p className="mut">{pk.name}</p><ul className="text-sm list-disc pl-5">{pk.items.map(x=><li key={x}>{x}</li>)}</ul>
-<div className="serif text-4xl border-y border-[#C5A059] py-3">{money(f.price,f.cur)}</div><p className="text-sm">Delivery in {f.weeks} weeks</p>{f.url&&<p className="text-sm break-all">Demo: <a className="underline text-[#004225]" href={/^https?:\/\//.test(f.url)?f.url:'https://'+f.url} target="_blank" rel="noreferrer">{f.url}</a></p>}<p className="text-sm whitespace-pre-wrap">{f.notes}</p></div></div></div>}
+<div className="serif text-4xl border-y border-[#C5A059] py-3">{money(f.price,'INR')}</div>{f.days&&<p className="text-sm">Delivery in {f.days}</p>}<p className="text-xs text-[#5C6460]">Domain purchased by the client. Free hosting plans are subject to their limits; paid hosting is charged separately.</p>{f.url&&<p className="text-sm break-all">Demo: <a className="underline text-[#004225]" href={/^https?:\/\//.test(f.url)?f.url:'https://'+f.url} target="_blank" rel="noreferrer">{f.url}</a></p>}<p className="text-sm whitespace-pre-wrap">{f.notes}</p></div></div></div>}
 
 function NewProject({up}){const [n,setN]=useState('');return <div className="flex gap-2 max-w-md"><input className="in" placeholder="Client name" value={n} onChange={e=>setN(e.target.value)}/><button className="btn whitespace-nowrap" onClick={()=>{if(!n.trim())return;up(s=>({...s,projects:[{id:uid(),name:n.trim(),step:0,assets:[false,false,false,false],revs:[]},...s.projects]}),'Added project '+n.trim());setN('')}}>Add project</button></div>}
 function Projects({d,up,admin}){const [open,setO]=useState({}),[txt,setT]=useState({});
@@ -204,6 +206,11 @@ return <>{admin&&<NewProject up={up}/>}<div className="grid lg:grid-cols-2 xl:gr
 <h3 className="text-base">Revision requests</h3>{p.revs.map((r,i)=><label key={i} className={"flex gap-2 text-sm "+(r.done?'line-through text-[#5C6460]':'')}><input type="checkbox" checked={r.done} onChange={()=>edit(p.id,x=>({...x,revs:x.revs.map((v,j)=>j===i?{...v,done:!v.done}:v)}),`Updated revision “${r.t}” for ${p.name}`)}/>{r.t}</label>)}
 <div className="flex gap-2"><input className="in" placeholder="+ Add Revision" value={txt[p.id]||''} onChange={e=>setT({...txt,[p.id]:e.target.value})} onKeyDown={e=>e.key==='Enter'&&add(p)}/><button className="btn" onClick={()=>add(p)}>Add</button></div></div>)}</div></>}
 
+function Reset({say}){const [t,setT]=useState(''),[busy,setB]=useState(false);
+const clear=async()=>{setB(true);try{for(const k of [...COLS,'log','sessions']){const docs=(await db.collection(k).get({source:'server'})).docs;for(let i=0;i<docs.length;i+=400){const b=db.batch();docs.slice(i,i+400).forEach(x=>b.delete(x.ref));await b.commit()}}
+localStorage.removeItem('nexora-draft2');localStorage.removeItem('nexora-sid-'+auth.currentUser.uid);location.reload()}catch(e){setB(false);say('Clearing didn’t finish. Publish the new rules, then try again.')}};
+return <div className="card space-y-2 max-w-md border-red-300"><h2 className="text-xl text-red-700">Clear all data</h2><p className="mut">Permanently deletes every lead, payment, proposal, project, activity entry and login record, for both of you. This can’t be undone.</p>
+<input className="in" placeholder="Type CLEAR to confirm" aria-label="Type CLEAR to confirm" value={t} onChange={e=>setT(e.target.value)}/><button className="btn !bg-red-700 disabled:opacity-40" disabled={t!=='CLEAR'||busy} onClick={clear}>{busy?'Clearing…':'Clear all data'}</button></div>}
 function Security({d,up,admin,say}){const [who,setW]=useState('All'),[pin,setPin]=useState({Owner:'',Employee:''});
 if(!admin)return null;
 const f=x=>who==='All'||x.u===who;
@@ -211,7 +218,7 @@ const dur=s=>{const m=Math.round(((s.out||s.seen)-s.in)/60000);return m<60?m+' m
 return <><select aria-label="Person" className="in !w-48" value={who} onChange={e=>setW(e.target.value)}>{['All','Owner','Employee'].map(x=><option key={x}>{x}</option>)}</select>
 <div className="card overflow-x-auto"><h2 className="text-xl mb-3">Login times</h2><table className="w-full text-sm text-left"><thead><tr>{['Person','Logged in','Logged out','Duration'].map(h=><th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead><tbody>{d.sessions.filter(f).map(s=><tr key={s.id} className="border-t border-[#E6DFD3]"><td className="py-2 pr-3">{s.u}</td><td className="pr-3">{when(s.in)}</td><td className="pr-3">{s.out?when(s.out):s.id===d.me.sid?'Active now':'Not logged out, last seen '+when(s.seen)}</td><td>{dur(s)}</td></tr>)}</tbody></table></div>
 <div className="card max-h-96 overflow-y-auto"><h2 className="text-xl mb-3">What was done</h2>{d.log.filter(f).map(x=><div key={x.id} className="text-sm py-2 border-t border-[#E6DFD3]"><span className="text-[#5C6460]">{when(x.t)}</span> <b>{x.u}</b>: {x.msg}</div>)}</div>
-</>}
+<Reset say={say}/></>}
 document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')});
 ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
 </script></body></html>
